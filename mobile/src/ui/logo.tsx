@@ -33,15 +33,15 @@ export function QamarMark({ width = 48, plate = palette.surface }: { width?: num
   );
 }
 
-/** Symbole + « Qamar Réseaux ». */
+/** Symbole + « MyQamar Fidelity ». */
 export function QamarLogo({ size = 40 }: { size?: number }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }} accessibilityRole="header" accessibilityLabel="Qamar Réseaux">
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }} accessibilityRole="header" accessibilityLabel="MyQamar Fidelity">
       <QamarMark width={size} />
       <View>
-        <Text style={{ fontSize: size * 0.42, fontWeight: "700", letterSpacing: -0.4, lineHeight: size * 0.46 }}>Qamar</Text>
+        <Text style={{ fontSize: size * 0.42, fontWeight: "700", letterSpacing: -0.4, lineHeight: size * 0.46 }}>MyQamar</Text>
         <Text style={{ fontSize: size * 0.24, fontFamily: "mono", fontWeight: "500", letterSpacing: 1.6, color: palette.muted }}>
-          RÉSEAUX
+          FIDELITY
         </Text>
       </View>
     </View>
