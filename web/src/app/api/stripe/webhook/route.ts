@@ -1,7 +1,9 @@
 // POST /api/stripe/webhook → évènements Stripe (paiement, renouvellement, résiliation).
 // À déclarer dans le tableau de bord Stripe avec les évènements :
 // checkout.session.completed, customer.subscription.updated, customer.subscription.deleted, invoice.payment_failed
+import { after } from "next/server";
 import { applyStripeEvent, verifyStripeSignature } from "@/lib/subscription";
+import { welcomeAfterPayment } from "@/lib/welcome-mail";
 
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -11,7 +13,12 @@ export async function POST(request: Request) {
     return new Response("Signature invalide", { status: 400 });
   }
   try {
-    await applyStripeEvent(JSON.parse(payload));
+    const event = JSON.parse(payload);
+    const merchant = await applyStripeEvent(event);
+    // Premier paiement validé : e-mail de bienvenue (après la réponse, Stripe n'attend pas l'envoi)
+    if (merchant && event.type === "checkout.session.completed") {
+      after(() => welcomeAfterPayment(merchant).catch((e) => console.error("[bienvenue]", e)));
+    }
   } catch (e) {
     console.error("[stripe]", e);
     return new Response("Erreur", { status: 500 });

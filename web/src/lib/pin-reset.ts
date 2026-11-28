@@ -53,8 +53,8 @@ export async function requestPinReset(email: string): Promise<void> {
   const sent = await sendMail({
     to: staff.email,
     subject: `${BRAND.name} : choisir un nouveau code`,
-    text: `Bonjour ${staff.name},\n\nPour choisir un nouveau code de connexion, ouvrez ce lien (valable ${RESET_TTL_MIN} minutes, une seule fois) :\n${link}\n\nVous n'avez rien demandé ? Ignorez ce message : votre code actuel reste valable.\n\n${BRAND.name}`,
-    html: `<p>Bonjour ${escapeHtml(staff.name)},</p><p>Pour choisir un nouveau code de connexion, ouvrez ce lien (valable ${RESET_TTL_MIN} minutes, une seule fois) :</p><p><a href="${escapeHtml(link)}">Choisir un nouveau code</a></p><p>Vous n'avez rien demandé ? Ignorez ce message : votre code actuel reste valable.</p><p>${escapeHtml(BRAND.name)}</p>`,
+    text: `Bonjour ${staff.name},\n\nPour choisir un nouveau code de connexion, ouvrez ce lien (valable ${RESET_TTL_MIN} minutes, une seule fois) :\n${link}\n\nNe transférez pas ce message et ne partagez ce lien avec personne, même quelqu'un qui dit venir de ${BRAND.name} : il permet de prendre le contrôle de votre compte. Nous ne vous demanderons jamais votre code ni ce lien.\n\nVous n'avez rien demandé ? Ignorez ce message : votre code actuel reste valable.\n\n${BRAND.name}`,
+    html: `<p>Bonjour ${escapeHtml(staff.name)},</p><p>Pour choisir un nouveau code de connexion, ouvrez ce lien (valable ${RESET_TTL_MIN} minutes, une seule fois) :</p><p><a href="${escapeHtml(link)}">Choisir un nouveau code</a></p><p style="padding:12px 14px;border-left:4px solid #d97706;background:#fffbeb"><strong>Ne partagez pas ce lien.</strong> Ne transférez pas ce message et ne donnez ce lien à personne, même à quelqu'un qui dit venir de ${escapeHtml(BRAND.name)} : il permet de prendre le contrôle de votre compte. Nous ne vous demanderons jamais votre code ni ce lien.</p><p>Vous n'avez rien demandé ? Ignorez ce message : votre code actuel reste valable.</p><p>${escapeHtml(BRAND.name)}</p>`,
   });
   // Message non parti : le lien ne sert à personne, on le retire (les liens précédents restent valables)
   if (!sent) {
