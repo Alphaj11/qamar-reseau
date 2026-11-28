@@ -8,10 +8,13 @@ import { z } from "zod";
 import { sendWelcomeMail } from "@/lib/welcome-mail";
 import { availablePlans, createAccount, createCheckout, SignupError, stripeConfig } from "@/lib/subscription";
 
+/** Pas de retour à la ligne ni de caractère de contrôle (ces noms vont dans les e-mails et les cartes). */
+const NO_CONTROL = /^[^\p{Cc}]*$/u;
+
 const schema = z
   .object({
-    businessName: z.string().trim().min(2, "Indiquez le nom du commerce").max(40),
-    ownerName: z.string().trim().min(1, "Indiquez votre nom").max(40),
+    businessName: z.string().trim().min(2, "Indiquez le nom du commerce").max(40).regex(NO_CONTROL, "Caractères non autorisés"),
+    ownerName: z.string().trim().min(1, "Indiquez votre nom").max(40).regex(NO_CONTROL, "Caractères non autorisés"),
     email: z.string().trim().toLowerCase().pipe(z.email("E-mail invalide").max(120)),
     pin: z.string().regex(/^\d{6,8}$/, "Code de 6 à 8 chiffres"),
     pinConfirm: z.string(),
@@ -52,10 +55,12 @@ export async function signupAction(_prev: SignupState, formData: FormData): Prom
   try {
     const { merchant, slug } = await createAccount(parsed.data);
     merchantId = merchant.id;
-    // Après la réponse : l'envoi ne ralentit pas le passage au paiement, et un échec ne bloque pas l'inscription
-    const { email, ownerName, businessName } = parsed.data;
-    after(() => sendWelcomeMail({ email, ownerName, businessName, slug }).catch((e) => console.error("[bienvenue]", e)));
     if (stripeConfig()) checkoutUrl = await createCheckout(merchant, parsed.data.email);
+    else {
+      // Sans Stripe (développement) : pas de webhook de paiement, la bienvenue part tout de suite
+      const { email, ownerName, businessName } = parsed.data;
+      after(() => sendWelcomeMail({ email, ownerName, businessName, slug }).catch((e) => console.error("[bienvenue]", e)));
+    }
   } catch (e) {
     if (e instanceof SignupError) return { errors: { email: e.message }, values };
     console.error("[inscription]", e);
