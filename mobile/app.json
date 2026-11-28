@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Qamar Réseaux",
+    "name": "MyQamar Fidelity",
     "slug": "qamar-reseaux",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -77,6 +77,12 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "backgroundColor": "#f4f2ee"
+    "backgroundColor": "#f4f2ee",
+    "owner": "qamar-conception.fr",
+    "extra": {
+      "eas": {
+        "projectId": "5f4f2a45-822c-4312-9bce-e62f149400d3"
+      }
+    }
   }
 }
