@@ -1,9 +1,11 @@
 "use server";
 
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { clientIp, hit, tooMany } from "@/lib/ratelimit";
 import { z } from "zod";
+import { sendWelcomeMail } from "@/lib/welcome-mail";
 import { availablePlans, createAccount, createCheckout, SignupError, stripeConfig } from "@/lib/subscription";
 
 const schema = z
@@ -48,8 +50,11 @@ export async function signupAction(_prev: SignupState, formData: FormData): Prom
   let merchantId: string;
   let checkoutUrl: string | undefined;
   try {
-    const merchant = await createAccount(parsed.data);
+    const { merchant, slug } = await createAccount(parsed.data);
     merchantId = merchant.id;
+    // Après la réponse : l'envoi ne ralentit pas le passage au paiement, et un échec ne bloque pas l'inscription
+    const { email, ownerName, businessName } = parsed.data;
+    after(() => sendWelcomeMail({ email, ownerName, businessName, slug }).catch((e) => console.error("[bienvenue]", e)));
     if (stripeConfig()) checkoutUrl = await createCheckout(merchant, parsed.data.email);
   } catch (e) {
     if (e instanceof SignupError) return { errors: { email: e.message }, values };

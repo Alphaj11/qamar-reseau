@@ -108,7 +108,7 @@ export interface SignupInput {
   plan?: PlanId;
 }
 
-/** Crée le commerce (en attente de paiement), le compte du patron et une carte par défaut. */
+/** Crée le commerce (en attente de paiement), le compte du patron et une carte par défaut (renvoie aussi le lien de la carte). */
 export function createAccount(input: SignupInput) {
   return mutate((db) => {
     const email = input.email.trim().toLowerCase();
@@ -151,7 +151,7 @@ export function createAccount(input: SignupInput) {
       email,
       pinHash: hashPin(input.pin),
     });
-    return merchant;
+    return { merchant, slug: program.slug };
   });
 }
 
