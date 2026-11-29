@@ -12,13 +12,15 @@
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_API_URL": "https://app.qamar-conception.fr"
-      }
+      },
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_URL": "https://app.qamar-conception.fr"
-      }
+      },
+      "channel": "production"
     }
   },
   "submit": {
