@@ -21,7 +21,10 @@ import type {
   WinbackSettings,
 } from "./types";
 
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000").replace(/\/$/, "");
+// Sans variable : le serveur local en développement, le serveur en ligne sinon (une mise à jour
+// envoyée avec « eas update » n'hérite pas des variables du profil de construction).
+const DEFAULT_API = __DEV__ ? "http://localhost:3000" : "https://app.qamar-conception.fr";
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL || DEFAULT_API).replace(/\/$/, "");
 
 /** Erreur réseau (pas de connexion, serveur injoignable) : on reste en mode hors ligne. */
 export class OfflineError extends Error {}

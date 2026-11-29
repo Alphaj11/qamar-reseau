@@ -85,7 +85,7 @@
       }
     },
     "runtimeVersion": {
-      "policy": "appVersion"
+      "policy": "fingerprint"
     },
     "updates": {
       "url": "https://u.expo.dev/5f4f2a45-822c-4312-9bce-e62f149400d3",
