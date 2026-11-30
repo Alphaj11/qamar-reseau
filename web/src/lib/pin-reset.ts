@@ -17,6 +17,7 @@ import { withSecurityStore } from "./security-store";
 import { pgTransaction } from "./db-postgres";
 import { publicUrl } from "./wallet/config";
 import { DEMO_STAFF } from "./showcase";
+import type { MailLang } from "./mail-lang";
 
 export const RESET_TTL_MIN = 30;
 /** Verrou des écritures de load()/mutate() (voir db-postgres.ts) : on écrit le code au même rythme. */
@@ -27,7 +28,7 @@ const digest = (token: string) => crypto.createHash("sha256").update(token).dige
 const wellFormed = (token: string) => /^[A-Za-z0-9_-]{43}$/.test(token);
 
 /** Crée un lien pour cet e-mail s'il correspond à un compte, et l'envoie. Ne dit jamais si le compte existe. */
-export async function requestPinReset(email: string): Promise<void> {
+export async function requestPinReset(email: string, lang: MailLang = "fr"): Promise<void> {
   const key = email.trim().toLowerCase();
   const staff = (await load()).staff.find((s) => s.email.toLowerCase() === key);
   if (!staff || staff.id === DEMO_STAFF || key.endsWith("@demo.test")) return;
@@ -50,12 +51,7 @@ export async function requestPinReset(email: string): Promise<void> {
   );
 
   const link = `${publicUrl()}/code-oublie/${token}`;
-  const sent = await sendMail({
-    to: staff.email,
-    subject: `${BRAND.name} : choisir un nouveau code`,
-    text: `Bonjour ${staff.name},\n\nPour choisir un nouveau code de connexion, ouvrez ce lien (valable ${RESET_TTL_MIN} minutes, une seule fois) :\n${link}\n\nNe transférez pas ce message et ne partagez ce lien avec personne, même quelqu'un qui dit venir de ${BRAND.name} : il permet de prendre le contrôle de votre compte. Nous ne vous demanderons jamais votre code ni ce lien.\n\nVous n'avez rien demandé ? Ignorez ce message : votre code actuel reste valable.\n\n${BRAND.name}`,
-    html: `<p>Bonjour ${escapeHtml(staff.name)},</p><p>Pour choisir un nouveau code de connexion, ouvrez ce lien (valable ${RESET_TTL_MIN} minutes, une seule fois) :</p><p><a href="${escapeHtml(link)}">Choisir un nouveau code</a></p><p style="padding:12px 14px;border-left:4px solid #d97706;background:#fffbeb"><strong>Ne partagez pas ce lien.</strong> Ne transférez pas ce message et ne donnez ce lien à personne, même à quelqu'un qui dit venir de ${escapeHtml(BRAND.name)} : il permet de prendre le contrôle de votre compte. Nous ne vous demanderons jamais votre code ni ce lien.</p><p>Vous n'avez rien demandé ? Ignorez ce message : votre code actuel reste valable.</p><p>${escapeHtml(BRAND.name)}</p>`,
-  });
+  const sent = await sendMail({ to: staff.email, ...resetMail(lang, staff.name, link) });
   // Message non parti : le lien ne sert à personne, on le retire (les liens précédents restent valables)
   if (!sent) {
     await withSecurityStore(
@@ -144,4 +140,43 @@ export function revokePinResets(staffId: string): Promise<void> {
       for (const [k, v] of memory) if (v.staffId === staffId) memory.delete(k);
     },
   );
+}
+
+/** Texte de l'e-mail « code oublié », dans la langue de la personne. */
+function resetMail(lang: MailLang, name: string, link: string) {
+  const brand = BRAND.name;
+  const T = {
+    fr: {
+      subject: `${brand} : choisir un nouveau code`,
+      hello: `Bonjour ${name},`,
+      intro: `Pour choisir un nouveau code de connexion, ouvrez ce lien (valable ${RESET_TTL_MIN} minutes, une seule fois) :`,
+      button: "Choisir un nouveau code",
+      warnTitle: "Ne partagez pas ce lien.",
+      warn: `Ne transférez pas ce message et ne partagez ce lien avec personne, même quelqu'un qui dit venir de ${brand} : il permet de prendre le contrôle de votre compte. Nous ne vous demanderons jamais votre code ni ce lien.`,
+      ignore: "Vous n'avez rien demandé ? Ignorez ce message : votre code actuel reste valable.",
+    },
+    en: {
+      subject: `${brand}: choose a new code`,
+      hello: `Hello ${name},`,
+      intro: `To choose a new login code, open this link (valid for ${RESET_TTL_MIN} minutes, once only):`,
+      button: "Choose a new code",
+      warnTitle: "Don't share this link.",
+      warn: `Don't forward this message or share this link with anyone, even someone who says they are from ${brand}: it gives control of your account. We will never ask you for your code or this link.`,
+      ignore: "Didn't ask for this? Ignore this message: your current code still works.",
+    },
+    es: {
+      subject: `${brand}: elige un código nuevo`,
+      hello: `Hola, ${name}:`,
+      intro: `Para elegir un código de acceso nuevo, abre este enlace (válido ${RESET_TTL_MIN} minutos, una sola vez):`,
+      button: "Elegir un código nuevo",
+      warnTitle: "No compartas este enlace.",
+      warn: `No reenvíes este mensaje ni compartas este enlace con nadie, aunque diga ser de ${brand}: permite tomar el control de tu cuenta. Nunca te pediremos tu código ni este enlace.`,
+      ignore: "¿No lo has pedido tú? Ignora este mensaje: tu código actual sigue siendo válido.",
+    },
+  }[lang];
+  return {
+    subject: T.subject,
+    text: `${T.hello}\n\n${T.intro}\n${link}\n\n${T.warn}\n\n${T.ignore}\n\n${brand}`,
+    html: `<p>${escapeHtml(T.hello)}</p><p>${escapeHtml(T.intro)}</p><p><a href="${escapeHtml(link)}">${escapeHtml(T.button)}</a></p><p style="padding:12px 14px;border-left:4px solid #d97706;background:#fffbeb"><strong>${escapeHtml(T.warnTitle)}</strong> ${escapeHtml(T.warn)}</p><p>${escapeHtml(T.ignore)}</p><p>${escapeHtml(brand)}</p>`,
+  };
 }
