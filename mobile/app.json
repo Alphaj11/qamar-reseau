@@ -13,7 +13,13 @@
       "buildNumber": "1",
       "supportsTablet": false,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "fr",
+        "CFBundleLocalizations": [
+          "fr",
+          "en",
+          "es"
+        ]
       },
       "config": {
         "usesNonExemptEncryption": false
@@ -71,7 +77,8 @@
           "cameraPermission": "L’appareil photo sert à scanner la carte de fidélité des clients et, si vous le souhaitez, à photographier votre logo.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -91,6 +98,11 @@
       "url": "https://u.expo.dev/5f4f2a45-822c-4312-9bce-e62f149400d3",
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0
+    },
+    "locales": {
+      "fr": "./locales/fr.json",
+      "en": "./locales/en.json",
+      "es": "./locales/es.json"
     }
   }
 }

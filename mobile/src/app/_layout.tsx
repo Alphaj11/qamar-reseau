@@ -10,6 +10,7 @@ import { QamarMark } from "@/ui/logo";
 import { Text } from "@/ui/text";
 import { StoreProvider, useStore } from "@/lib/store";
 import { usePalette } from "@/ui/theme";
+import { t } from "@/lib/i18n";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -43,14 +44,14 @@ function Navigator() {
           headerTitleStyle: { fontFamily: "Geist_600SemiBold", fontSize: 17 },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: p.bg },
-          headerBackTitle: "Retour",
+          headerBackTitle: t("Retour"),
         }}
       >
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="card/[serial]" options={{ title: "Passage en caisse" }} />
-        <Stack.Screen name="customer/[serial]" options={{ title: "Fiche client" }} />
-        <Stack.Screen name="clients" options={{ title: "Clients" }} />
+        <Stack.Screen name="card/[serial]" options={{ title: t("Passage en caisse") }} />
+        <Stack.Screen name="customer/[serial]" options={{ title: t("Fiche client") }} />
+        <Stack.Screen name="clients" options={{ title: t("Clients") }} />
         <Stack.Screen name="abonnement" options={{ headerShown: false, gestureEnabled: false }} />
       </Stack>
     </>
@@ -72,17 +73,17 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
     <View style={{ flex: 1, backgroundColor: p.bg, alignItems: "center", justifyContent: "center", padding: 32, gap: 16 }}>
       <QamarMark width={72} plate={p.inverse} />
       <Text style={{ color: p.text, fontSize: 24, fontWeight: "700", textAlign: "center" }}>
-        Oups, un souci d&apos;affichage<Text style={{ color: p.accent, fontSize: 24, fontWeight: "700" }}>.</Text>
+        {t("Oups, un souci d'affichage")}<Text style={{ color: p.accent, fontSize: 24, fontWeight: "700" }}>.</Text>
       </Text>
       <Text style={{ color: p.muted, fontSize: 15, lineHeight: 22, textAlign: "center" }}>
-        Vos passages en caisse sont conservés sur le téléphone. Réessayez ; si le problème continue, fermez puis rouvrez l&apos;application.
+        {t("Vos passages en caisse sont conservés sur le téléphone. Réessayez ; si le problème continue, fermez puis rouvrez l'application.")}
       </Text>
       <Pressable
         onPress={() => void retry()}
         accessibilityRole="button"
         style={({ pressed }) => ({ backgroundColor: p.accent, borderRadius: 999, paddingHorizontal: 28, paddingVertical: 14, opacity: pressed ? 0.85 : 1 })}
       >
-        <Text style={{ color: "#fff", fontWeight: "600", fontSize: 16 }}>Réessayer</Text>
+        <Text style={{ color: "#fff", fontWeight: "600", fontSize: 16 }}>{t("Réessayer")}</Text>
       </Pressable>
     </View>
   );

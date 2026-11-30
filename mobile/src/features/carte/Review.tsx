@@ -10,6 +10,7 @@ import type { ReviewSettings } from "@/lib/types";
 import { toRemoteError, useRemote } from "@/lib/useRemote";
 import { Button, ErrorMessage, Field, Loading, Notice, Row, Section, Segmented } from "@/ui/components";
 import { space, usePalette } from "@/ui/theme";
+import { t } from "@/lib/i18n";
 
 const MAX = 150;
 const VISITS = [2, 3, 5, 10];
@@ -24,16 +25,16 @@ export function ReviewSection() {
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string }>();
 
   useEffect(() => {
-    const t = setTimeout(() => setDraft(data?.settings), 0);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDraft(data?.settings), 0);
+    return () => clearTimeout(timer);
   }, [data]);
 
   if (loading || (!draft && !error)) return <Loading />;
-  if (error || !data || !draft) return <ErrorMessage error={error ?? { kind: "other", message: "Indisponible" }} onRetry={reload} />;
+  if (error || !data || !draft) return <ErrorMessage error={error ?? { kind: "other", message: t("Indisponible") }} onRetry={reload} />;
 
   const changed = JSON.stringify(draft) !== JSON.stringify(data.settings);
   const url = draft.url.trim();
-  const urlError = url && !GOOGLE_URL.test(url) ? "Ce n'est pas un lien Google. Copiez celui de « Demander des avis »." : undefined;
+  const urlError = url && !GOOGLE_URL.test(url) ? t("Ce n'est pas un lien Google. Copiez celui de « Demander des avis ».") : undefined;
   const missingUrl = draft.enabled && !url;
 
   async function save() {
@@ -46,8 +47,8 @@ export function ReviewSection() {
       setNotice({
         tone: "ok",
         text: res.settings.enabled
-          ? `Activé. Vos clients seront invités après leur ${res.settings.afterVisits}e visite, et le lien apparaîtra au dos de leur carte.`
-          : "Désactivé. Le lien a été retiré des cartes.",
+          ? t("Activé. Vos clients seront invités après leur {afterVisits}e visite, et le lien apparaîtra au dos de leur carte.", { afterVisits: res.settings.afterVisits })
+          : t("Désactivé. Le lien a été retiré des cartes."),
       });
     } catch (e) {
       setNotice({ tone: "error", text: toRemoteError(e).message });
@@ -57,14 +58,12 @@ export function ReviewSection() {
   }
 
   return (
-    <Section title="Avis Google">
+    <Section title={t("Avis Google")}>
       <View style={{ padding: space.md, gap: space.md }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: p.text, fontWeight: "600", fontSize: 16 }}>Demander un avis</Text>
-            <Text style={{ color: p.muted, fontSize: 13 }}>
-              Après la {draft.afterVisits}e visite, le client reçoit une invitation. Une seule fois par client.
-            </Text>
+            <Text style={{ color: p.text, fontWeight: "600", fontSize: 16 }}>{t("Demander un avis")}</Text>
+            <Text style={{ color: p.muted, fontSize: 13 }}>{t("Après la {afterVisits}e visite, le client reçoit une invitation. Une seule fois par client.", { afterVisits: draft.afterVisits })}</Text>
           </View>
           <Switch
             value={draft.enabled}
@@ -72,43 +71,43 @@ export function ReviewSection() {
               setDraft({ ...draft, enabled });
               setNotice(undefined);
             }}
-            accessibilityLabel="Demander un avis Google"
+            accessibilityLabel={t("Demander un avis Google")}
           />
         </View>
 
         <Field
-          label="Lien d'avis de votre fiche Google"
+          label={t("Lien d'avis de votre fiche Google")}
           placeholder="https://g.page/r/…/review"
           value={draft.url}
-          onChangeText={(t) => setDraft({ ...draft, url: t })}
+          onChangeText={(v) => setDraft({ ...draft, url: v })}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"
-          error={urlError ?? (missingUrl ? "Ajoutez le lien pour pouvoir activer la demande." : undefined)}
-          hint="Sur Google : votre fiche d'établissement › « Demander des avis » › copier le lien."
+          error={urlError ?? (missingUrl ? t("Ajoutez le lien pour pouvoir activer la demande.") : undefined)}
+          hint={t("Sur Google : votre fiche d'établissement › « Demander des avis » › copier le lien.")}
         />
         {url && !urlError ? (
           <Text onPress={() => void Linking.openURL(url)} accessibilityRole="link" style={{ color: p.primary, fontSize: 14, fontWeight: "600" }}>
-            Tester le lien
+            {t("Tester le lien")}
           </Text>
         ) : null}
 
         <View style={{ gap: 6 }}>
-          <Text style={{ color: p.text, fontWeight: "600", fontSize: 14 }}>Après combien de visites ?</Text>
+          <Text style={{ color: p.text, fontWeight: "600", fontSize: 14 }}>{t("Après combien de visites ?")}</Text>
           <Segmented options={VISITS.map((v) => ({ value: v, label: `${v}` }))} value={draft.afterVisits} onChange={(afterVisits) => setDraft({ ...draft, afterVisits })} />
         </View>
 
         <Field
-          label="Message"
+          label={t("Message")}
           value={draft.message}
-          onChangeText={(t) => setDraft({ ...draft, message: t.slice(0, MAX) })}
+          onChangeText={(v) => setDraft({ ...draft, message: v.slice(0, MAX) })}
           multiline
-          hint={`${draft.message.length}/${MAX} caractères · envoyé aux clients qui ont accepté les offres`}
+          hint={t("{length}/{MAX} caractères · envoyé aux clients qui ont accepté les offres", { length: draft.message.length, MAX })}
         />
 
         {notice && <Notice tone={notice.tone} text={notice.text} />}
         <Button
-          label={changed ? "Enregistrer" : "Aucune modification"}
+          label={changed ? t("Enregistrer") : t("Aucune modification")}
           icon="save-outline"
           onPress={() => void save()}
           loading={saving}
@@ -116,11 +115,11 @@ export function ReviewSection() {
         />
       </View>
       <Row
-        title={data.asked ? `${plural(data.asked, "client invité", "clients invités")}` : "Aucun client invité pour le moment"}
+        title={data.asked ? `${plural(data.asked, "client invité", "clients invités")}` : t("Aucun client invité pour le moment")}
         subtitle={
           data.asked
-            ? `dont ${data.askedLast30Days} ces 30 derniers jours. Google ne dit pas qui a publié un avis : regardez votre fiche.`
-            : "Les invitations partent au passage en caisse."
+            ? t("dont {askedLast30Days} ces 30 derniers jours. Google ne dit pas qui a publié un avis : regardez votre fiche.", { askedLast30Days: data.askedLast30Days })
+            : t("Les invitations partent au passage en caisse.")
         }
         last
       />

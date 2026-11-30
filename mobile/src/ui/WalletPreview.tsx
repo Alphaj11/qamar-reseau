@@ -6,6 +6,8 @@ import { SvgXml } from "react-native-svg";
 import { isStampIcon, patternSvg, STAMP_ICONS, type StampIcon } from "@/lib/card-design";
 import type { ProgramType } from "@/lib/types";
 import { Text } from "./text";
+import { t } from "@/lib/i18n";
+import { tn } from "@/lib/format";
 
 export type WalletKind = "apple" | "google";
 
@@ -124,7 +126,7 @@ function Strip(props: WalletPreviewProps & { height: number }) {
       ) : (
         <View style={{ paddingHorizontal: 18, gap: 6 }}>
           <Text style={{ color: fgColor, fontSize: 24, fontWeight: "700" }}>
-            {value} <Text style={{ color: fgColor, fontSize: 13, opacity: 0.7 }}>/ {safeGoal} pts</Text>
+            {value} <Text style={{ color: fgColor, fontSize: 13, opacity: 0.7 }}>{t("/ {safeGoal} pts", { safeGoal })}</Text>
           </Text>
           <View style={{ height: 9, borderRadius: 5, backgroundColor: fgColor + "26", overflow: "hidden" }}>
             <View style={{ height: 9, width: `${Math.min(100, (value / safeGoal) * 100)}%`, backgroundColor: accentColor }} />
@@ -152,7 +154,6 @@ function Field({ label, value, labelColor, color, align = "left" }: { label: str
 function ApplePass(props: WalletPreviewProps) {
   const { merchantName, type, value, goal, rewardLabel, bgColor, fgColor, accentColor, labelColor, logo, holder } = props;
   const remaining = Math.max(0, goal - value);
-  const unit = type === "stamps" ? "tampon" : "point";
   const lbl = labelColor ?? fgColor + "b3";
   return (
     <View style={[styles.applePass, { backgroundColor: bgColor }]}>
@@ -162,17 +163,17 @@ function ApplePass(props: WalletPreviewProps) {
           {merchantName}
         </Text>
         <View style={{ alignItems: "flex-end" }}>
-          <Text style={{ color: lbl, fontSize: 9, fontWeight: "600", letterSpacing: 0.6, textTransform: "uppercase" }}>{type === "stamps" ? "Tampons" : "Points"}</Text>
-          <Text style={{ color: fgColor, fontSize: 18, fontWeight: "500" }}>{type === "stamps" ? `${value}/${goal}` : `${value} pts`}</Text>
+          <Text style={{ color: lbl, fontSize: 9, fontWeight: "600", letterSpacing: 0.6, textTransform: "uppercase" }}>{type === "stamps" ? t("Tampons") : t("Points")}</Text>
+          <Text style={{ color: fgColor, fontSize: 18, fontWeight: "500" }}>{type === "stamps" ? `${value}/${goal}` : t("{value} pts", { value })}</Text>
         </View>
       </View>
       <Strip {...props} height={112} />
       <View style={styles.appleFields}>
-        <Field label="Récompense" value={rewardLabel} labelColor={lbl} color={fgColor} />
-        <Field label="Statut" value={`Encore ${remaining} ${unit}${remaining > 1 ? "s" : ""}`} labelColor={lbl} color={fgColor} align="right" />
+        <Field label={t("Récompense")} value={rewardLabel} labelColor={lbl} color={fgColor} />
+        <Field label={t("Statut")} value={type === "stamps" ? tn(remaining, "Encore {n} tampon", "Encore {n} tampons") : tn(remaining, "Encore {n} point", "Encore {n} points")} labelColor={lbl} color={fgColor} align="right" />
       </View>
       <View style={[styles.appleFields, { paddingTop: 0 }]}>
-        <Field label="Membre" value={holder ?? "Camille"} labelColor={lbl} color={fgColor} />
+        <Field label={t("Membre")} value={holder ?? t("Camille")} labelColor={lbl} color={fgColor} />
       </View>
       <View style={{ alignItems: "center", paddingBottom: 16, paddingTop: 4 }}>
         <Qr size={92} />
@@ -199,10 +200,10 @@ function GooglePass(props: WalletPreviewProps) {
           {title}
         </Text>
         <View style={{ flexDirection: "row", gap: 12 }}>
-          <Field label={type === "stamps" ? "Tampons" : "Points"} value={type === "stamps" ? `${value}/${goal}` : `${value} pts`} labelColor={soft} color={ink} />
-          <Field label="Récompense" value={rewardLabel} labelColor={soft} color={ink} align="right" />
+          <Field label={type === "stamps" ? t("Tampons") : t("Points")} value={type === "stamps" ? `${value}/${goal}` : t("{value} pts", { value })} labelColor={soft} color={ink} />
+          <Field label={t("Récompense")} value={rewardLabel} labelColor={soft} color={ink} align="right" />
         </View>
-        <Field label="Membre" value={holder ?? "Camille"} labelColor={soft} color={ink} />
+        <Field label={t("Membre")} value={holder ?? t("Camille")} labelColor={soft} color={ink} />
         <View style={{ alignItems: "center", paddingVertical: 4 }}>
           <Qr size={92} />
         </View>
@@ -220,7 +221,7 @@ export function WalletPreview(props: WalletPreviewProps) {
       <View style={[styles.screen, { backgroundColor: apple ? "#000" : "#f1f3f4" }]}>
         <View style={[styles.island, { backgroundColor: apple ? "#000" : "transparent" }]} />
         <Text style={{ color: apple ? "#fff" : "#1f1f1f", fontSize: apple ? 26 : 18, fontWeight: apple ? "700" : "500", paddingHorizontal: 14, paddingBottom: 10 }}>
-          {apple ? "Wallet" : "Google Wallet"}
+          {apple ? t("Wallet") : t("Google Wallet")}
         </Text>
         <View style={{ paddingHorizontal: 10, paddingBottom: 14 }}>{apple ? <ApplePass {...props} /> : <GooglePass {...props} />}</View>
       </View>

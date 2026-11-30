@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "MyQamar Fidelity",
+    "NSCameraUsageDescription": "L’appareil photo sert à scanner la carte de fidélité des clients et, si vous le souhaitez, à photographier votre logo.",
+    "NSLocationWhenInUseUsageDescription": "Votre position sert uniquement à enregistrer l’emplacement de votre boutique, pour que la carte de vos clients s’affiche quand ils passent à proximité.",
+    "NSPhotoLibraryUsageDescription": "Vos photos servent uniquement à choisir le logo affiché sur la carte de fidélité de votre commerce."
+  }
+}

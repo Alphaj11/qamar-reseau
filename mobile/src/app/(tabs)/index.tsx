@@ -4,7 +4,7 @@ import { Platform, RefreshControl, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { Text } from "@/ui/text";
 import { api } from "@/lib/api";
-import { describeOp, formatRelative, plural } from "@/lib/format";
+import { describeOp, formatRelative, plural, tn } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import type { Home } from "@/lib/types";
 import { useRemote } from "@/lib/useRemote";
@@ -12,6 +12,7 @@ import { Button, DemoBanner, ErrorMessage, Loading, Notice, Row, ScrollScreen, S
 import { QamarMark } from "@/ui/logo";
 import { WalletPreview } from "@/ui/WalletPreview";
 import { radius, space, type as typo, usePalette } from "@/ui/theme";
+import { t } from "@/lib/i18n";
 
 export default function HomeScreen() {
   const p = usePalette();
@@ -24,7 +25,7 @@ export default function HomeScreen() {
   return (
     <ScrollScreen
       tabs
-      title={`Bonjour ${firstName}`}
+      title={t("Bonjour {firstName}", { firstName })}
       eyebrow={data?.merchantName ?? ledger.merchantName}
       right={<SyncStatus />}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={p.accent} />}
@@ -32,18 +33,18 @@ export default function HomeScreen() {
       {session?.demo && <DemoBanner onExit={() => void logout()} />}
 
       {pastDue && owner && (
-        <Notice tone="error" text="Le dernier paiement de l'abonnement a échoué. Mettez à jour votre moyen de paiement pour éviter une coupure." />
+        <Notice tone="error" text={t("Le dernier paiement de l'abonnement a échoué. Mettez à jour votre moyen de paiement pour éviter une coupure.")} />
       )}
 
-      <Button label="Scanner une carte" icon="scan-outline" onPress={() => router.navigate("/scan")} />
+      <Button label={t("Scanner une carte")} icon="scan-outline" onPress={() => router.navigate("/scan")} />
 
       {loading ? (
         <Loading />
       ) : error || !data ? (
         <>
-          <ErrorMessage error={error ?? { kind: "other", message: "Indisponible" }} onRetry={reload} />
+          <ErrorMessage error={error ?? { kind: "other", message: t("Indisponible") }} onRetry={reload} />
           {ledger.pending.length > 0 && (
-            <Notice tone="info" text={`${plural(ledger.pending.length, "passage")} enregistré${ledger.pending.length > 1 ? "s" : ""} sur ce téléphone, envoi au retour du réseau.`} />
+            <Notice tone="info" text={tn(ledger.pending.length, "{n} passage enregistré sur ce téléphone, envoi au retour du réseau.", "{n} passages enregistrés sur ce téléphone, envoi au retour du réseau.")} />
           )}
         </>
       ) : (
@@ -55,12 +56,12 @@ export default function HomeScreen() {
 
 function HomeContent({ data, owner }: { data: Home; owner: boolean }) {
   const diff = data.today.visits - data.yesterday.visits;
-  const vsYesterday = diff === 0 ? "comme hier" : `${diff > 0 ? "+" : "−"}${Math.abs(diff)} par rapport à hier`;
+  const vsYesterday = diff === 0 ? t("comme hier") : t("{v}{v2} par rapport à hier", { v: diff > 0 ? "+" : "−", v2: Math.abs(diff) });
   const steps = [
-    { done: data.onboarding.customized, title: "Personnaliser la carte", subtitle: "Couleurs, nom, récompense", section: "apparence" },
-    { done: data.onboarding.location, title: "Ajouter l'adresse de la boutique", subtitle: "La carte s'affiche quand un client passe à côté", section: "proximite" },
-    { done: data.onboarding.firstCustomer, title: "Inscrire un premier client", subtitle: "Imprimez le QR code et posez-le en caisse", section: "qr" },
-    { done: data.onboarding.firstVisit, title: "Faire un premier passage", subtitle: "Scannez la carte d'un client", section: undefined },
+    { done: data.onboarding.customized, title: t("Personnaliser la carte"), subtitle: t("Couleurs, nom, récompense"), section: "apparence" },
+    { done: data.onboarding.location, title: t("Ajouter l'adresse de la boutique"), subtitle: t("La carte s'affiche quand un client passe à côté"), section: "proximite" },
+    { done: data.onboarding.firstCustomer, title: t("Inscrire un premier client"), subtitle: t("Imprimez le QR code et posez-le en caisse"), section: "qr" },
+    { done: data.onboarding.firstVisit, title: t("Faire un premier passage"), subtitle: t("Scannez la carte d'un client"), section: undefined },
   ];
   const todo = steps.filter((s) => !s.done).length;
   // Tant qu'aucun passage n'a eu lieu, des compteurs à zéro ne disent rien : on montre plutôt la carte prête à l'emploi.
@@ -82,13 +83,13 @@ function HomeContent({ data, owner }: { data: Home; owner: boolean }) {
       )}
 
       {owner && todo > 0 && (
-        <Section title={`Premiers pas · ${steps.length - todo}/${steps.length}`}>
+        <Section title={t("Premiers pas · {v}/{length}", { v: steps.length - todo, length: steps.length })}>
           {steps.map((s, i) => (
             <Row
               key={s.title}
               icon={s.done ? "checkmark-circle" : "ellipse-outline"}
               title={s.title}
-              subtitle={s.done ? "Fait" : s.subtitle}
+              subtitle={s.done ? t("Fait") : s.subtitle}
               onPress={
                 s.done
                   ? undefined
@@ -100,20 +101,20 @@ function HomeContent({ data, owner }: { data: Home; owner: boolean }) {
         </Section>
       )}
 
-      <Section title="Raccourcis">
-        <Row icon="people-outline" title="Clients" subtitle="Rechercher, voir l'historique" onPress={() => router.push("/clients")} last={!owner} />
+      <Section title={t("Raccourcis")}>
+        <Row icon="people-outline" title={t("Clients")} subtitle={t("Rechercher, voir l'historique")} onPress={() => router.push("/clients")} last={!owner} />
         {owner && (
           <>
             <Row
               icon="chatbubble-ellipses-outline"
-              title="Envoyer un message"
-              subtitle="Une promo, une nouveauté"
+              title={t("Envoyer un message")}
+              subtitle={t("Une promo, une nouveauté")}
               onPress={() => router.navigate({ pathname: "/carte", params: { section: "messages" } })}
             />
             <Row
               icon="qr-code-outline"
-              title="QR code d'inscription"
-              subtitle="Afficher, imprimer, partager"
+              title={t("QR code d'inscription")}
+              subtitle={t("Afficher, imprimer, partager")}
               onPress={() => router.navigate({ pathname: "/carte", params: { section: "qr" } })}
               last
             />
@@ -121,9 +122,9 @@ function HomeContent({ data, owner }: { data: Home; owner: boolean }) {
         )}
       </Section>
 
-      <Section title="Activité récente">
+      <Section title={t("Activité récente")}>
         {data.recent.length === 0 ? (
-          <Row title="Aucun passage pour le moment" last />
+          <Row title={t("Aucun passage pour le moment")} last />
         ) : (
           data.recent.map((r, i) => (
             <Row
@@ -147,16 +148,16 @@ function LaunchCard({ customers }: { customers: number }) {
   const { ledger } = useStore();
   const program = ledger.programs[0];
   const steps = [
-    { n: "1", title: "Le client scanne votre QR code", text: "Posé en caisse ou en vitrine. Aucune appli à installer." },
-    { n: "2", title: "Sa carte arrive dans son téléphone", text: "Apple Wallet ou Google Wallet, en 20 secondes." },
-    { n: "3", title: "Vous scannez sa carte à chaque achat", text: "Les tampons s'ajoutent et sa carte se met à jour toute seule." },
+    { n: "1", title: t("Le client scanne votre QR code"), text: t("Posé en caisse ou en vitrine. Aucune appli à installer.") },
+    { n: "2", title: t("Sa carte arrive dans son téléphone"), text: t("Apple Wallet ou Google Wallet, en 20 secondes.") },
+    { n: "3", title: t("Vous scannez sa carte à chaque achat"), text: t("Les tampons s'ajoutent et sa carte se met à jour toute seule.") },
   ];
   return (
     <Animated.View entering={FadeInDown.duration(500).delay(80)} style={[styles.today, { backgroundColor: p.night, gap: space.xl }]}>
       <View style={{ gap: 6 }}>
-        <Text style={[typo.label, { color: p.accentLight }]}>{customers > 0 ? "Premiers clients inscrits" : "Votre carte est prête"}</Text>
+        <Text style={[typo.label, { color: p.accentLight }]}>{customers > 0 ? t("Premiers clients inscrits") : t("Votre carte est prête")}</Text>
         <Text style={{ color: p.onInverse, fontSize: 26, fontWeight: "700", letterSpacing: -0.8, lineHeight: 30 }}>
-          Voici ce que vos clients verront dans leur téléphone.
+          {t("Voici ce que vos clients verront dans leur téléphone.")}
         </Text>
       </View>
       {program ? (
@@ -192,8 +193,8 @@ function LaunchCard({ customers }: { customers: number }) {
         ))}
       </View>
       <View style={{ gap: space.sm }}>
-        <Button label="Afficher mon QR code" icon="qr-code-outline" onPress={() => router.navigate({ pathname: "/carte", params: { section: "qr" } })} />
-        <Button label="Personnaliser ma carte" icon="color-palette-outline" variant="secondary" onPress={() => router.navigate({ pathname: "/carte", params: { section: "apparence" } })} />
+        <Button label={t("Afficher mon QR code")} icon="qr-code-outline" onPress={() => router.navigate({ pathname: "/carte", params: { section: "qr" } })} />
+        <Button label={t("Personnaliser ma carte")} icon="color-palette-outline" variant="secondary" onPress={() => router.navigate({ pathname: "/carte", params: { section: "apparence" } })} />
       </View>
     </Animated.View>
   );
@@ -205,7 +206,7 @@ function TodayCard(props: { visits: number; vsYesterday: string; newCustomers: n
   return (
     <Animated.View entering={FadeInDown.duration(500).delay(80)} style={[styles.today, { backgroundColor: p.night }]}>
       <View style={styles.todayHead}>
-        <Text style={[typo.label, { color: p.nightMuted }]}>Aujourd&apos;hui</Text>
+        <Text style={[typo.label, { color: p.nightMuted }]}>{t("Aujourd'hui")}</Text>
         <QamarMark width={34} plate={p.night2} />
       </View>
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
@@ -213,14 +214,14 @@ function TodayCard(props: { visits: number; vsYesterday: string; newCustomers: n
           {props.visits}
         </Text>
         <View style={{ paddingBottom: 10, gap: 2 }}>
-          <Text style={{ color: p.onInverse, fontSize: 16, fontWeight: "600" }}>{props.visits > 1 ? "passages" : "passage"}</Text>
+          <Text style={{ color: p.onInverse, fontSize: 16, fontWeight: "600" }}>{props.visits > 1 ? t("passages") : t("passage")}</Text>
           <Text style={{ color: p.accentLight, fontSize: 12, fontFamily: "mono" }}>{props.vsYesterday}</Text>
         </View>
       </View>
       <View style={[styles.todayRow, { borderTopColor: p.nightLine }]}>
-        <TodayFigure label="Nouveaux clients" value={props.newCustomers} hint={`${plural(props.customers, "client")} au total`} />
+        <TodayFigure label={t("Nouveaux clients")} value={props.newCustomers} hint={t("{v} au total", { v: plural(props.customers, "client") })} />
         <View style={{ width: 1, backgroundColor: p.nightLine }} />
-        <TodayFigure label="Récompenses" value={props.rewards} hint={`${props.rewardsPending} en attente`} />
+        <TodayFigure label={t("Récompenses")} value={props.rewards} hint={t("{rewardsPending} en attente", { rewardsPending: props.rewardsPending })} />
       </View>
     </Animated.View>
   );

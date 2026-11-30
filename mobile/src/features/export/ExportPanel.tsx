@@ -10,13 +10,14 @@ import { toRemoteError } from "@/lib/useRemote";
 import { Notice } from "@/ui/components";
 import { Text } from "@/ui/text";
 import { space, usePalette } from "@/ui/theme";
+import { t } from "@/lib/i18n";
 
 type Choice = { key: string; label: string; hint: string; icon: "grid-outline" | "document-text-outline" | "list-outline"; query: ExportQuery };
 
 const choices = (days: number): Choice[] => [
-  { key: "xlsx", label: "Excel", hint: "Résumé, clients, passages", icon: "grid-outline", query: { format: "xlsx", days } },
-  { key: "pdf", label: "PDF", hint: "Rapport à imprimer", icon: "document-text-outline", query: { format: "pdf", days } },
-  { key: "csv", label: "CSV", hint: "Liste des clients", icon: "list-outline", query: { format: "csv", data: "clients", days } },
+  { key: "xlsx", label: t("Excel"), hint: t("Résumé, clients, passages"), icon: "grid-outline", query: { format: "xlsx", days } },
+  { key: "pdf", label: "PDF", hint: t("Rapport à imprimer"), icon: "document-text-outline", query: { format: "pdf", days } },
+  { key: "csv", label: "CSV", hint: t("Liste des clients"), icon: "list-outline", query: { format: "csv", data: "clients", days } },
 ];
 
 export function ExportPanel({ days = 30, compact }: { days?: number; compact?: boolean }) {
@@ -38,10 +39,10 @@ export function ExportPanel({ days = 30, compact }: { days?: number; compact?: b
         a.download = name;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        setNotice({ tone: "ok", text: `${c.label} téléchargé : ${name}` });
+        setNotice({ tone: "ok", text: t("{label} téléchargé : {name}", { label: c.label, name }) });
       } else {
         await Linking.openURL(await api.exportLink(session.token, c.query));
-        setNotice({ tone: "ok", text: `${c.label} ouvert dans le navigateur : enregistrez-le ou partagez-le.` });
+        setNotice({ tone: "ok", text: t("{label} ouvert dans le navigateur : enregistrez-le ou partagez-le.", { label: c.label }) });
       }
     } catch (e) {
       setNotice({ tone: "error", text: toRemoteError(e).message });
@@ -58,7 +59,7 @@ export function ExportPanel({ days = 30, compact }: { days?: number; compact?: b
             key={c.key}
             onPress={() => void run(c)}
             accessibilityRole="button"
-            accessibilityLabel={`Exporter en ${c.label} : ${c.hint}`}
+            accessibilityLabel={t("Exporter en {label} : {hint}", { label: c.label, hint: c.hint })}
             style={({ pressed }) => [
               styles.tile,
               { backgroundColor: p.surface, borderColor: p.line, opacity: busy && busy !== c.key ? 0.5 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] },

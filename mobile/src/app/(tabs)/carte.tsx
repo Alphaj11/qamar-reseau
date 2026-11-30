@@ -13,15 +13,17 @@ import { ShareSection } from "@/features/carte/Share";
 import { Button, CardPreview, Chips, ErrorMessage, Loading, Notice, OwnerOnly, ScrollScreen, Segmented } from "@/ui/components";
 import { WalletPreview } from "@/ui/WalletPreview";
 import { space } from "@/ui/theme";
+import { t } from "@/lib/i18n";
+import { tn } from "@/lib/format";
 
 type CarteSection = "apparence" | "offre" | "qr" | "messages" | "proximite";
 
 const SECTIONS: { value: CarteSection; label: string; icon: "color-palette-outline" | "gift-outline" | "qr-code-outline" | "chatbubble-ellipses-outline" | "location-outline" }[] = [
-  { value: "apparence", label: "Apparence", icon: "color-palette-outline" },
-  { value: "offre", label: "Offre", icon: "gift-outline" },
-  { value: "qr", label: "QR code", icon: "qr-code-outline" },
-  { value: "messages", label: "Messages", icon: "chatbubble-ellipses-outline" },
-  { value: "proximite", label: "Proximité", icon: "location-outline" },
+  { value: "apparence", label: t("Apparence"), icon: "color-palette-outline" },
+  { value: "offre", label: t("Offre"), icon: "gift-outline" },
+  { value: "qr", label: t("QR code"), icon: "qr-code-outline" },
+  { value: "messages", label: t("Messages"), icon: "chatbubble-ellipses-outline" },
+  { value: "proximite", label: t("Proximité"), icon: "location-outline" },
 ];
 
 const isSection = (v: unknown): v is CarteSection => SECTIONS.some((s) => s.value === v);
@@ -30,8 +32,8 @@ export default function CarteScreen() {
   const { session } = useStore();
   if (session?.staff.role !== "owner") {
     return (
-      <ScrollScreen tabs title="Ma carte" eyebrow="Studio">
-        <OwnerOnly what="Le studio de la carte" />
+      <ScrollScreen tabs title={t("Ma carte")} eyebrow={t("Studio")}>
+        <OwnerOnly what={t("Le studio de la carte")} />
       </ScrollScreen>
     );
   }
@@ -44,12 +46,12 @@ function Carte() {
 
   // Arrivée depuis l'accueil avec une section précise (ex. « Ajouter votre boutique »)
   useEffect(() => {
-    const t = setTimeout(() => isSection(params.section) && setSection(params.section), 0);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => isSection(params.section) && setSection(params.section), 0);
+    return () => clearTimeout(timer);
   }, [params.section]);
 
   return (
-    <ScrollScreen tabs title="Ma carte" eyebrow="Studio">
+    <ScrollScreen tabs title={t("Ma carte")} eyebrow={t("Studio")}>
       <Chips options={SECTIONS} value={section} onChange={setSection} />
       {section === "messages" ? <MessagesSection /> : section === "qr" ? <QrPanel /> : <Editor section={section} />}
     </ScrollScreen>
@@ -60,7 +62,7 @@ function QrPanel() {
   const { ledger } = useStore();
   const { data, error, loading, reload } = useRemote((token) => api.account(token));
   if (loading) return <Loading />;
-  if (error || !data) return <ErrorMessage error={error ?? { kind: "other", message: "Indisponible" }} onRetry={reload} />;
+  if (error || !data) return <ErrorMessage error={error ?? { kind: "other", message: t("Indisponible") }} onRetry={reload} />;
   return <ShareSection account={data} merchantName={ledger.merchantName} />;
 }
 
@@ -76,13 +78,13 @@ function Editor({ section }: { section: "apparence" | "offre" | "proximite" }) {
 
   // Le brouillon repart des réglages serveur à chaque chargement
   useEffect(() => {
-    const t = setTimeout(() => setDraft(data?.settings), 0);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDraft(data?.settings), 0);
+    return () => clearTimeout(timer);
   }, [data]);
 
   if (loading || (!draft && !error)) return <Loading />;
   if (error || !draft || !data) {
-    return <ErrorMessage error={error ?? { kind: "other", message: "Réglages indisponibles" }} onRetry={reload} />;
+    return <ErrorMessage error={error ?? { kind: "other", message: t("Réglages indisponibles") }} onRetry={reload} />;
   }
 
   const set = <K extends keyof ProgramSettings>(key: K, value: ProgramSettings[K]) => {
@@ -103,8 +105,13 @@ function Editor({ section }: { section: "apparence" | "offre" | "proximite" }) {
     try {
       const patch = Object.fromEntries(changes.map((k) => [k, draft[k]])) as Partial<ProgramSettings>;
       const res = await api.updateSettings(session.token, patch);
-      setData(res);
-      setNotice({ tone: "ok", text: "Carte mise à jour. Les cartes de vos clients se mettent à jour automatiquement." });
+      setData({ settings: res.settings });
+      const updated = t("Carte mise à jour. Les cartes de vos clients se mettent à jour automatiquement.");
+      // Objectif abaissé : les clients qui l'atteignaient déjà ont reçu leur récompense
+      const rewarded = res.rewarded
+        ? " " + tn(res.rewarded, "{n} client avait déjà assez de tampons : sa récompense l'attend sur sa carte.", "{n} clients avaient déjà assez de tampons : leur récompense les attend sur leur carte.")
+        : "";
+      setNotice({ tone: "ok", text: updated + rewarded });
       void syncNow(); // rafraîchit le cache de la caisse (couleurs, récompense…)
     } catch (e) {
       setNotice({ tone: "error", text: toRemoteError(e).message });
@@ -138,13 +145,13 @@ function Editor({ section }: { section: "apparence" | "offre" | "proximite" }) {
       <View style={{ gap: space.sm }}>
         {notice && <Notice tone={notice.tone} text={notice.text} />}
         <Button
-          label={changes.length ? `Enregistrer (${changes.length} modification${changes.length > 1 ? "s" : ""})` : "Aucune modification"}
+          label={changes.length ? tn(changes.length, "Enregistrer ({n} modification)", "Enregistrer ({n} modifications)") : t("Aucune modification")}
           icon="save-outline"
           onPress={save}
           loading={saving}
           disabled={!changes.length || colorError}
         />
-        {changes.length > 0 && <Button label="Annuler les modifications" variant="secondary" onPress={() => setDraft(data.settings)} />}
+        {changes.length > 0 && <Button label={t("Annuler les modifications")} variant="secondary" onPress={() => setDraft(data.settings)} />}
       </View>
     </>
   );
@@ -185,13 +192,13 @@ function Preview({
       <Segmented
         options={[
           { value: "apple", label: "iPhone" },
-          { value: "google", label: "Android" },
-          { value: "card", label: "Carte seule" },
+          { value: "google", label: t("Android") },
+          { value: "card", label: t("Carte seule") },
         ]}
         value={view}
         onChange={onView}
       />
-      {view === "card" ? <CardPreview {...common} footer="Aperçu de la carte" /> : <WalletPreview kind={view} {...common} />}
+      {view === "card" ? <CardPreview {...common} footer={t("Aperçu de la carte")} /> : <WalletPreview kind={view} {...common} />}
     </View>
   );
 }

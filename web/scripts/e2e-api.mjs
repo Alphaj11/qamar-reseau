@@ -218,6 +218,27 @@ await step("Réglages : lecture, modification, validation, droits", async () => 
   await api("/api/staff/program", { token: owner, method: "PATCH", body: { rewardLabel: before.rewardLabel } });
 });
 
+await step("Réglages : objectif de tampons abaissé = récompense pour les clients qui l'atteignent", async () => {
+  const before = (await (await api("/api/staff/program", { token: owner })).json()).settings;
+  const { customers } = await (await api("/api/staff/customers", { token: owner })).json();
+  const first = customers[0];
+  const goal = Math.max(first.stamps, 3);
+  if (goal > first.stamps) {
+    const op = { clientOpId: `e2e-${crypto.randomUUID()}`, serial: first.serial, kind: "stamp", amount: goal - first.stamps, occurredAt: new Date().toISOString() };
+    const r = await api("/api/staff/sync", { token: owner, method: "POST", body: { ops: [op] } });
+    assert.equal((await r.json()).results[0].status, "applied");
+  }
+  const c = { ...first, stamps: goal };
+  assert.ok(goal < before.stampsRequired);
+  const res = await api("/api/staff/program", { token: owner, method: "PATCH", body: { stampsRequired: goal } });
+  assert.equal(res.status, 200);
+  assert.ok((await res.json()).rewarded >= 1);
+  const after = (await (await api(`/api/staff/customers?q=${encodeURIComponent(c.serial)}`, { token: owner })).json()).customers.find((x) => x.serial === c.serial);
+  assert.equal(after.stamps, 0);
+  assert.equal(after.rewardsAvailable, c.rewardsAvailable + 1);
+  await api("/api/staff/program", { token: owner, method: "PATCH", body: { stampsRequired: before.stampsRequired } });
+});
+
 await step("Messages : envoi, limite de 3 par 24 h, droits", async () => {
   assert.equal((await api("/api/staff/campaigns", { token: vendeur, method: "POST", body: { message: "Coucou" } })).status, 403);
   const statuses = [];

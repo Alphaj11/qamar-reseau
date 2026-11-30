@@ -7,6 +7,7 @@ import { isStampIcon, patternSvg, STAMP_ICONS, type StampIcon } from "@/lib/card
 import type { ProgramType } from "@/lib/types";
 import { Text } from "./text";
 import { radius, space } from "./theme";
+import { t } from "@/lib/i18n";
 
 export interface CardPreviewProps {
   merchantName: string;
@@ -60,7 +61,7 @@ export function CardPreview(props: CardPreviewProps) {
         </Text>
         <View style={{ alignItems: "flex-end" }}>
           <Text style={[{ fontSize: 9.5, fontFamily: "mono", letterSpacing: 1, textTransform: "uppercase" }, label]}>
-            {type === "stamps" ? "Tampons" : "Points"}
+            {type === "stamps" ? t("Tampons") : t("Points")}
           </Text>
           <Text style={{ color: fgColor, fontSize: 17, fontWeight: "600", fontVariant: ["tabular-nums"] }}>
             {value}
@@ -79,7 +80,7 @@ export function CardPreview(props: CardPreviewProps) {
         </>
       ) : null}
       {type === "stamps" ? (
-        <View style={styles.stamps} accessibilityLabel={`${value} tampons sur ${safeGoal}`}>
+        <View style={styles.stamps} accessibilityLabel={t("{value} tampons sur {safeGoal}", { value, safeGoal })}>
           {Array.from({ length: count }, (_, i) => {
             const filled = i < value;
             return (
@@ -96,7 +97,7 @@ export function CardPreview(props: CardPreviewProps) {
       ) : (
         <View style={{ gap: 8 }}>
           <Text style={{ color: fgColor, fontSize: 28, fontWeight: "700" }}>
-            {value} <Text style={{ color: fgColor, fontSize: 15, fontWeight: "500", opacity: 0.7 }}>/ {safeGoal} pts</Text>
+            {value} <Text style={{ color: fgColor, fontSize: 15, fontWeight: "500", opacity: 0.7 }}>{t("/ {safeGoal} pts", { safeGoal })}</Text>
           </Text>
           <View style={[styles.progress, { backgroundColor: fgColor + "26" }]}>
             <View style={[styles.progressFill, { width: `${Math.min(100, (value / safeGoal) * 100)}%`, backgroundColor: accentColor }]} />
@@ -107,7 +108,7 @@ export function CardPreview(props: CardPreviewProps) {
 
       <View style={[styles.foot, { borderTopColor: fgColor + "22" }]}>
         <View style={{ flex: 1 }}>
-          <Text style={[{ fontSize: 9.5, fontFamily: "mono", letterSpacing: 1, textTransform: "uppercase" }, label]}>Récompense</Text>
+          <Text style={[{ fontSize: 9.5, fontFamily: "mono", letterSpacing: 1, textTransform: "uppercase" }, label]}>{t("Récompense")}</Text>
           <Text style={{ color: fgColor, fontSize: 15, fontWeight: "500" }}>{rewardLabel}</Text>
         </View>
       </View>

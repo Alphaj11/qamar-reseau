@@ -11,7 +11,8 @@ import { toRemoteError } from "@/lib/useRemote";
 import { Button, Notice, ScrollScreen } from "@/ui/components";
 import { QamarMark } from "@/ui/logo";
 import { space, type as typo, usePalette } from "@/ui/theme";
-import { plural } from "@/lib/format";
+import { tn } from "@/lib/format";
+import { t } from "@/lib/i18n";
 
 export default function SubscriptionScreen() {
   const p = usePalette();
@@ -32,7 +33,7 @@ export default function SubscriptionScreen() {
       const { subscription } = await api.account(session.token);
       if (subscription) setSubscription(subscription);
       if (subscription?.active) void syncNow();
-      else setNotice("L'abonnement n'est toujours pas actif.");
+      else setNotice(t("L'abonnement n'est toujours pas actif."));
     } catch (e) {
       setNotice(toRemoteError(e).message);
     } finally {
@@ -55,23 +56,23 @@ export default function SubscriptionScreen() {
       <View style={{ gap: space.md, marginTop: space.xl }}>
         <QamarMark width={52} />
         <Text style={typo.titleL}>
-          {pending ? "Votre compte attend son activation" : "L'abonnement de ce commerce n'est pas actif"}
+          {pending ? t("Votre compte attend son activation") : t("L'abonnement de ce commerce n'est pas actif")}
         </Text>
         <Text style={{ color: p.muted, fontSize: 16, lineHeight: 22 }}>
           {!owner
-            ? "La caisse est en pause. Prévenez le responsable de la boutique."
+            ? t("La caisse est en pause. Prévenez le responsable de la boutique.")
             : pending
-              ? "Votre compte est créé. L'application s'active dès que l'abonnement est réglé."
-              : "La caisse, la carte de vos clients et les messages sont en pause tant que l'abonnement n'est pas réglé. Rien n'est perdu : vos clients et leurs tampons sont conservés."}
+              ? t("Votre compte est créé. L'application s'active dès que l'abonnement est réglé.")
+              : t("La caisse, la carte de vos clients et les messages sont en pause tant que l'abonnement n'est pas réglé. Rien n'est perdu : vos clients et leurs tampons sont conservés.")}
         </Text>
       </View>
       {ledger.pending.length > 0 && (
-        <Notice tone="info" text={`${plural(ledger.pending.length, "passage est gardé", "passages sont gardés")} sur ce téléphone et ${ledger.pending.length > 1 ? "partiront" : "partira"} dès la réactivation.`} />
+        <Notice tone="info" text={tn(ledger.pending.length, "{n} passage est gardé sur ce téléphone et partira dès la réactivation.", "{n} passages sont gardés sur ce téléphone et partiront dès la réactivation.")} />
       )}
       {notice && <Notice tone="error" text={notice} />}
-      {owner && Platform.OS === "web" && <Button label="Régler l'abonnement (25 € HT / mois)" icon="card-outline" onPress={() => void pay()} />}
-      <Button label="Vérifier à nouveau" variant="secondary" icon="refresh-outline" onPress={() => void check()} loading={checking} />
-      <Button label="Se déconnecter" variant="danger" icon="log-out-outline" onPress={() => void logout()} />
+      {owner && Platform.OS === "web" && <Button label={t("Régler l'abonnement (25 € HT / mois)")} icon="card-outline" onPress={() => void pay()} />}
+      <Button label={t("Vérifier à nouveau")} variant="secondary" icon="refresh-outline" onPress={() => void check()} loading={checking} />
+      <Button label={t("Se déconnecter")} variant="danger" icon="log-out-outline" onPress={() => void logout()} />
     </ScrollScreen>
   );
 }

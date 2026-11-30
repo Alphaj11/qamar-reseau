@@ -20,6 +20,7 @@ import type {
   WinbackOverview,
   WinbackSettings,
 } from "./types";
+import { t } from "@/lib/i18n";
 
 // Sans variable : le serveur local en développement, le serveur en ligne sinon (une mise à jour
 // envoyée avec « eas update » n'hérite pas des variables du profil de construction).
@@ -54,14 +55,14 @@ async function call<T>(path: string, init: RequestInit & { token?: string; timeo
       },
     });
   } catch {
-    throw new OfflineError("Pas de connexion");
+    throw new OfflineError(t("Pas de connexion"));
   } finally {
     clearTimeout(timer);
   }
   const body = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (res.status === 401 && token) throw new AuthError(body.error ?? "Session expirée");
-  if (res.status === 402) throw new SubscriptionError(body.error ?? "Abonnement inactif");
-  if (!res.ok) throw new ApiError(body.error ?? `Erreur ${res.status}`, res.status);
+  if (res.status === 401 && token) throw new AuthError((body.error ? t(body.error) : undefined) ?? t("Session expirée"));
+  if (res.status === 402) throw new SubscriptionError((body.error ? t(body.error) : undefined) ?? t("Abonnement inactif"));
+  if (!res.ok) throw new ApiError((body.error ? t(body.error) : undefined) ?? t("Erreur {status}", { status: res.status }), res.status);
   return body;
 }
 
@@ -95,7 +96,7 @@ export const api = {
     call<{ settings: ProgramSettings }>("/api/staff/program/banner", { method: "POST", token, body: JSON.stringify({ image }), timeoutMs: 30000 }),
   deleteBanner: (token: string) => call<{ settings: ProgramSettings }>("/api/staff/program/banner", { method: "DELETE", token }),
   updateSettings: (token: string, patch: Partial<ProgramSettings>) =>
-    call<{ settings: ProgramSettings }>("/api/staff/program", { method: "PATCH", token, body: JSON.stringify(patch) }),
+    call<{ settings: ProgramSettings; rewarded?: number }>("/api/staff/program", { method: "PATCH", token, body: JSON.stringify(patch) }),
   campaigns: (token: string) => call<{ campaigns: Campaign[]; perDay: number; remainingToday: number }>("/api/staff/campaigns", { token }),
   sendCampaign: (token: string, message: string) =>
     call<{ campaign: Campaign }>("/api/staff/campaigns", { method: "POST", token, body: JSON.stringify({ message }) }),
@@ -132,11 +133,11 @@ export const api = {
     try {
       res = await fetch(`${API_URL}/api/staff/export?${exportParams(q)}`, { headers: { Authorization: `Bearer ${token}` } });
     } catch {
-      throw new OfflineError("Pas de connexion");
+      throw new OfflineError(t("Pas de connexion"));
     }
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
-      throw new ApiError(body.error ?? `Erreur ${res.status}`, res.status);
+      throw new ApiError((body.error ? t(body.error) : undefined) ?? t("Erreur {status}", { status: res.status }), res.status);
     }
     const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? `export.${q.format}`;
     return { blob: await res.blob(), name };
