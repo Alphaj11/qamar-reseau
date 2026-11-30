@@ -7,6 +7,7 @@
 // TRIAL_DAYS (essai gratuit, 14 jours par défaut ; 0 pour le couper).
 // Sans Stripe configuré, en développement, le paiement est simulé.
 import "server-only";
+import type { MailLang } from "./mail-lang";
 import crypto from "crypto";
 import { hashPin, load, mutate, type DevDb } from "./db";
 import type { Merchant, PlanId, Program, SubscriptionStatus } from "./types";
@@ -209,7 +210,7 @@ async function stripePost(path: string, params: Record<string, string>) {
 }
 
 /** Page de paiement Stripe pour un commerce en attente. */
-export function createCheckout(merchant: Merchant, email: string) {
+export function createCheckout(merchant: Merchant, email: string, lang: MailLang = "fr") {
   const cfg = stripeConfig()!;
   const price = cfg.prices[merchant.subscription.plan ?? "monthly"] ?? cfg.prices.monthly!;
   const params: Record<string, string> = {
@@ -218,7 +219,9 @@ export function createCheckout(merchant: Merchant, email: string) {
     "line_items[0][quantity]": "1",
     client_reference_id: merchant.id,
     customer_email: email,
-    locale: "fr",
+    locale: lang,
+    // Langue retenue pour l'e-mail de bienvenue (lue par le webhook checkout.session.completed)
+    "metadata[lang]": lang,
     allow_promotion_codes: "true",
     billing_address_collection: "required",
     "tax_id_collection[enabled]": "true",

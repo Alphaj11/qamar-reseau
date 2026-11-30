@@ -6,9 +6,10 @@ import { canUseUnknownCard, displayedCard, programOf, unknownCard } from "@/lib/
 import { pointsForAmount } from "@/lib/rules";
 import { useStore } from "@/lib/store";
 import type { CardView, OpKind } from "@/lib/types";
-import { plural } from "@/lib/format";
+import { plural, tn } from "@/lib/format";
 import { Button, CardPreview, Field, Loading, Message, Notice, ScrollScreen, Section, Stepper, SyncStatus } from "@/ui/components";
 import { space } from "@/ui/theme";
+import { t } from "@/lib/i18n";
 
 export default function CardScreen() {
   const { serial } = useLocalSearchParams<{ serial: string }>();
@@ -45,9 +46,9 @@ export default function CardScreen() {
       <ScrollScreen>
         <Message
           icon="help-circle-outline"
-          title="Carte introuvable"
-          text="Cette carte n'appartient pas à votre boutique, ou elle vient d'être créée et votre téléphone est hors ligne."
-          action={<Button label="Scanner une autre carte" onPress={() => router.back()} />}
+          title={t("Carte introuvable")}
+          text={t("Cette carte n'appartient pas à votre boutique, ou elle vient d'être créée et votre téléphone est hors ligne.")}
+          action={<Button label={t("Scanner une autre carte")} onPress={() => router.back()} />}
         />
       </ScrollScreen>
     );
@@ -61,7 +62,7 @@ export default function CardScreen() {
 
   function act(kind: OpKind, amount: number, success: string) {
     const r = record(serial, kind, amount);
-    setFeedback(r.error ? { tone: "error", text: r.error } : { tone: "ok", text: success });
+    setFeedback(r.error ? { tone: "error", text: t(r.error) } : { tone: "ok", text: success });
     if (!r.error) {
       setQty(1);
       setEuros("");
@@ -76,11 +77,11 @@ export default function CardScreen() {
 
       <CardPreview
         merchantName={program.merchantName}
-        title={card.firstName}
+        title={card.firstName === "Nouveau client" ? t("Nouveau client") : card.firstName}
         type={program.type}
         value={value}
         goal={goal}
-        rewardLabel={`${isStamps ? `${value}/${goal} tampons` : `Encore ${goal - value} pts`} · ${program.rewardLabel}`}
+        rewardLabel={`${isStamps ? t("{value}/{goal} tampons", { value, goal }) : t("Encore {v} pts", { v: goal - value })} · ${program.rewardLabel}`}
         bgColor={program.bgColor}
         fgColor={program.fgColor}
         accentColor={program.accentColor}
@@ -89,7 +90,7 @@ export default function CardScreen() {
         logo={program.logo}
         banner={program.banner}
         labelColor={program.labelColor}
-        footer={pendingHere ? `${plural(pendingHere, "passage")} pas encore envoyé${pendingHere > 1 ? "s" : ""}` : undefined}
+        footer={pendingHere ? tn(pendingHere, "{n} passage pas encore envoyé", "{n} passages pas encore envoyés") : undefined}
       />
 
       {feedback && <Notice tone={feedback.tone} text={feedback.text} />}
@@ -99,9 +100,9 @@ export default function CardScreen() {
           <View style={{ padding: space.md, gap: space.md }}>
             <Notice tone="info" text={program.rewardLabel} />
             <Button
-              label="Utiliser une récompense"
+              label={t("Utiliser une récompense")}
               icon="gift-outline"
-              onPress={() => act("reward", 1, "Récompense utilisée")}
+              onPress={() => act("reward", 1, t("Récompense utilisée"))}
               color={program.accentColor}
               textColor={program.bgColor}
             />
@@ -110,25 +111,25 @@ export default function CardScreen() {
       )}
 
       {isStamps ? (
-        <Section title="Ajouter des tampons">
+        <Section title={t("Ajouter des tampons")}>
           <View style={{ padding: space.md, gap: space.md }}>
-            <Stepper value={qty} onChange={setQty} min={1} max={goal} label="Tampons" />
-            <Button label={`Ajouter ${plural(qty, "tampon")}`} onPress={() => act("stamp", qty, `+${plural(qty, "tampon")}`)} />
+            <Stepper value={qty} onChange={setQty} min={1} max={goal} label={t("Tampons")} />
+            <Button label={t("Ajouter {v}", { v: plural(qty, "tampon") })} onPress={() => act("stamp", qty, `+${plural(qty, "tampon")}`)} />
           </View>
         </Section>
       ) : (
-        <Section title="Ajouter des points">
+        <Section title={t("Ajouter des points")}>
           <View style={{ padding: space.md, gap: space.md }}>
             <Field
-              label="Montant de l'achat (€)"
+              label={t("Montant de l'achat (€)")}
               value={euros}
-              onChangeText={(t) => setEuros(t.replace(/[^\d.,]/g, ""))}
+              onChangeText={(v) => setEuros(v.replace(/[^\d.,]/g, ""))}
               keyboardType="decimal-pad"
               placeholder="0,00"
-              hint={`${program.pointsPerEuro} point(s) par euro`}
+              hint={t("{pointsPerEuro} point(s) par euro", { pointsPerEuro: program.pointsPerEuro })}
             />
             <Button
-              label={pts > 0 ? `Ajouter ${plural(pts, "point")}` : "Ajouter des points"}
+              label={pts > 0 ? t("Ajouter {v}", { v: plural(pts, "point") }) : t("Ajouter des points")}
               onPress={() => act("points", pts, `+${plural(pts, "point")}`)}
               disabled={pts < 1}
             />
@@ -138,13 +139,13 @@ export default function CardScreen() {
 
       {session?.staff && (
         <Button
-          label="Voir la fiche client"
+          label={t("Voir la fiche client")}
           variant="secondary"
           icon="person-outline"
           onPress={() => router.push({ pathname: "/customer/[serial]", params: { serial } })}
         />
       )}
-      <Button label="Scanner un autre client" variant="secondary" icon="qr-code-outline" onPress={() => router.back()} />
+      <Button label={t("Scanner un autre client")} variant="secondary" icon="qr-code-outline" onPress={() => router.back()} />
     </ScrollScreen>
   );
 }

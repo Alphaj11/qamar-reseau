@@ -361,19 +361,31 @@ export function updateSettings(staff: Staff, patch: Partial<Omit<ProgramSettings
     if (patch.type && patch.type !== p.type && cards.length) {
       throw new RuleError("Impossible de passer de tampons à points : des clients ont déjà une carte");
     }
-    if (patch.stampsRequired && patch.stampsRequired < p.stampsRequired && cards.some((c) => c.stamps >= patch.stampsRequired!)) {
-      throw new RuleError("Des clients ont déjà plus de tampons que ce nouveau total");
-    }
     Object.assign(p, patch);
+    // Objectif abaissé : les clients qui l'atteignent déjà reçoivent leur récompense tout de suite
+    // (le surplus reste sur la carte), comme s'ils venaient d'avoir leur dernier tampon.
+    let rewarded = 0;
+    for (const c of cards) {
+      const before = c.rewardsAvailable;
+      while (p.type === "stamps" && c.stamps >= p.stampsRequired) {
+        c.stamps -= p.stampsRequired;
+        c.rewardsAvailable += 1;
+      }
+      while (p.type === "points" && c.points >= p.pointsRequired) {
+        c.points -= p.pointsRequired;
+        c.rewardsAvailable += 1;
+      }
+      if (c.rewardsAvailable > before) rewarded += 1;
+    }
     const now = new Date().toISOString();
     // Le panier moyen ne change rien sur les cartes des clients
     if (Object.keys(patch).every((k) => k === "averageBasket")) {
-      return { settings: settingsOf(p), serials: [] as string[], program: p };
+      return { settings: settingsOf(p), serials: [] as string[], program: p, rewarded };
     }
     p.customizedAt ??= now;
     // Les cartes doivent être régénérées (couleurs, textes…) : on marque la date
     for (const c of cards) c.updatedAt = now;
-    return { settings: settingsOf(p), serials: cards.map((c) => c.serial), program: p };
+    return { settings: settingsOf(p), serials: cards.map((c) => c.serial), program: p, rewarded };
   });
 }
 

@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "MyQamar Fidelity",
+    "NSCameraUsageDescription": "The camera is used to scan your customers' loyalty cards and, if you wish, to take a photo of your logo.",
+    "NSLocationWhenInUseUsageDescription": "Your location is only used to save where your shop is, so your customers' card shows up when they walk nearby.",
+    "NSPhotoLibraryUsageDescription": "Your photos are only used to choose the logo shown on your business's loyalty card."
+  }
+}

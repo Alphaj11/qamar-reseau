@@ -10,6 +10,7 @@ import Svg, { Path } from "react-native-svg";
 import type { IconName } from "./components";
 import { Text } from "./text";
 import { palette as p } from "./theme";
+import { t } from "@/lib/i18n";
 
 export interface TabSpec {
   icon: IconName;
@@ -113,7 +114,7 @@ export function QamarTabBar({ state, descriptors, emitter, navigateToTab, insets
               onLongPress={() => emitter.emit({ type: "tabLongPress", target: route.key })}
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
-              accessibilityLabel={spec.badge ? `${spec.label}, ${spec.badge} en attente` : spec.label}
+              accessibilityLabel={spec.badge ? t("{label}, {badge} en attente", { label: spec.label, badge: spec.badge }) : spec.label}
               style={styles.item}
             >
               {({ pressed }) => (

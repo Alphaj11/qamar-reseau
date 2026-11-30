@@ -4,6 +4,7 @@
 import { after } from "next/server";
 import { applyStripeEvent, verifyStripeSignature } from "@/lib/subscription";
 import { welcomeAfterPayment } from "@/lib/welcome-mail";
+import { isMailLang } from "@/lib/mail-lang";
 
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -17,7 +18,8 @@ export async function POST(request: Request) {
     const merchant = await applyStripeEvent(event);
     // Premier paiement validé : e-mail de bienvenue (après la réponse, Stripe n'attend pas l'envoi)
     if (merchant && event.type === "checkout.session.completed") {
-      after(() => welcomeAfterPayment(merchant).catch((e) => console.error("[bienvenue]", e)));
+      const lang = event.data?.object?.metadata?.lang;
+      after(() => welcomeAfterPayment(merchant, isMailLang(lang) ? lang : "fr").catch((e) => console.error("[bienvenue]", e)));
     }
   } catch (e) {
     console.error("[stripe]", e);

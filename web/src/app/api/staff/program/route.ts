@@ -50,8 +50,8 @@ export function PATCH(request: Request) {
   return withStaff(request, async (staff) => {
     const parsed = patchSchema.safeParse(await readJson(request));
     if (!parsed.success) return json({ error: parsed.error.issues[0]?.message ?? "Réglages invalides" }, 400);
-    const { settings, serials, program } = await updateSettings(staff, parsed.data);
+    const { settings, serials, program, rewarded } = await updateSettings(staff, parsed.data);
     if (serials.length) notifyProgramChanged(program, serials);
-    return json({ settings });
+    return json({ settings, rewarded });
   });
 }

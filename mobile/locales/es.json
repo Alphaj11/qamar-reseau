@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "MyQamar Fidelity",
+    "NSCameraUsageDescription": "La cámara sirve para escanear la tarjeta de fidelidad de tus clientes y, si quieres, para fotografiar tu logo.",
+    "NSLocationWhenInUseUsageDescription": "Tu ubicación solo sirve para guardar dónde está tu tienda, para que la tarjeta de tus clientes aparezca cuando pasen cerca.",
+    "NSPhotoLibraryUsageDescription": "Tus fotos solo sirven para elegir el logo que aparece en la tarjeta de fidelidad de tu comercio."
+  }
+}

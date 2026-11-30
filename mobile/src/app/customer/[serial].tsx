@@ -9,6 +9,7 @@ import { toRemoteError, useRemote } from "@/lib/useRemote";
 import { Badge, Button, ErrorMessage, Loading, Notice, Row, ScrollScreen, Section, StatTile } from "@/ui/components";
 import { confirm } from "@/ui/confirm";
 import { space } from "@/ui/theme";
+import { t } from "@/lib/i18n";
 
 export default function CustomerScreen() {
   const { serial } = useLocalSearchParams<{ serial: string }>();
@@ -22,7 +23,7 @@ export default function CustomerScreen() {
   if (error || !data) {
     return (
       <ScrollScreen>
-        <ErrorMessage error={error ?? { kind: "other", message: "Client introuvable" }} onRetry={reload} />
+        <ErrorMessage error={error ?? { kind: "other", message: t("Client introuvable") }} onRetry={reload} />
       </ScrollScreen>
     );
   }
@@ -33,9 +34,9 @@ export default function CustomerScreen() {
   async function erase() {
     if (!session) return;
     const ok = await confirm(
-      `Effacer ${c.firstName} ?`,
-      "Sa carte, son historique et ses coordonnées seront supprimés définitivement. À faire seulement à la demande du client.",
-      "Effacer",
+      t("Effacer {firstName} ?", { firstName: c.firstName }),
+      t("Sa carte, son historique et ses coordonnées seront supprimés définitivement. À faire seulement à la demande du client."),
+      t("Effacer"),
       true,
     );
     if (!ok) return;
@@ -52,40 +53,40 @@ export default function CustomerScreen() {
     <ScrollScreen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} />}>
       <View style={{ flexDirection: "row", gap: space.md, flexWrap: "wrap" }}>
         <StatTile
-          label={isPoints ? "Points" : "Tampons"}
+          label={isPoints ? t("Points") : t("Tampons")}
           value={isPoints ? String(c.points) : `${c.stamps}/${program?.stampsRequired ?? "?"}`}
         />
-        <StatTile label="Récompenses" value={String(c.rewardsAvailable)} hint={plural(c.rewardsRedeemed, "utilisée")} />
-        <StatTile label="Passages" value={String(c.visits)} />
+        <StatTile label={t("Récompenses")} value={String(c.rewardsAvailable)} hint={plural(c.rewardsRedeemed, "utilisée")} />
+        <StatTile label={t("Passages")} value={String(c.visits)} />
       </View>
 
       <Button
-        label="Passage en caisse"
+        label={t("Passage en caisse")}
         icon="add-circle-outline"
         onPress={() => router.push({ pathname: "/card/[serial]", params: { serial } })}
       />
 
-      <Section title="Client">
-        <Row icon="person-outline" title={c.firstName} subtitle={`Inscrit le ${formatDate(c.createdAt)}`} />
+      <Section title={t("Client")}>
+        <Row icon="person-outline" title={c.firstName} subtitle={t("Inscrit le {v}", { v: formatDate(c.createdAt) })} />
         {c.email ? <Row icon="mail-outline" title={c.email} /> : null}
         {c.phone ? <Row icon="call-outline" title={c.phone} /> : null}
-        {c.birthday ? <Row icon="gift-outline" title={`Anniversaire : ${formatBirthday(c.birthday)}`} /> : null}
+        {c.birthday ? <Row icon="gift-outline" title={t("Anniversaire : {v}", { v: formatBirthday(c.birthday) })} /> : null}
         <Row
           icon="notifications-outline"
-          title="Offres et messages"
-          right={<Badge text={c.marketingConsent ? "Accepté" : "Refusé"} tone={c.marketingConsent ? "ok" : "neutral"} />}
+          title={t("Offres et messages")}
+          right={<Badge text={c.marketingConsent ? t("Accepté") : t("Refusé")} tone={c.marketingConsent ? "ok" : "neutral"} />}
         />
         <Row
           icon="wallet-outline"
-          title="Apple Wallet"
-          right={<Badge text={c.inAppleWallet ? "Installée" : "Non installée"} tone={c.inAppleWallet ? "ok" : "neutral"} />}
+          title={t("Apple Wallet")}
+          right={<Badge text={c.inAppleWallet ? t("Installée") : t("Non installée")} tone={c.inAppleWallet ? "ok" : "neutral"} />}
         />
-        <Row icon="barcode-outline" title="N° de carte" right={c.serial} last />
+        <Row icon="barcode-outline" title={t("N° de carte")} right={c.serial} last />
       </Section>
 
-      <Section title={`Historique · ${plural(data.history.length, "opération")}`}>
+      <Section title={t("Historique · {v}", { v: plural(data.history.length, "opération") })}>
         {data.history.length === 0 ? (
-          <Row title="Aucun passage pour le moment" last />
+          <Row title={t("Aucun passage pour le moment")} last />
         ) : (
           data.history.map((h, i) => (
             <Row
@@ -102,7 +103,7 @@ export default function CustomerScreen() {
       {owner && (
         <>
           {deleteError && <Notice tone="error" text={deleteError} />}
-          <Button label="Effacer ce client" variant="danger" icon="trash-outline" onPress={() => void erase()} />
+          <Button label={t("Effacer ce client")} variant="danger" icon="trash-outline" onPress={() => void erase()} />
         </>
       )}
     </ScrollScreen>

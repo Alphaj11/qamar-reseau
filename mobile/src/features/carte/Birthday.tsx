@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { Switch, View } from "react-native";
 import { Text } from "@/ui/text";
 import { api } from "@/lib/api";
-import { plural } from "@/lib/format";
+import { plural, tn } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import type { BirthdaySettings } from "@/lib/types";
 import { toRemoteError, useRemote } from "@/lib/useRemote";
 import { Button, ErrorMessage, Field, Loading, Notice, Row, Section } from "@/ui/components";
 import { space, usePalette } from "@/ui/theme";
+import { t } from "@/lib/i18n";
 
 const MAX = 150;
 
@@ -34,12 +35,12 @@ export function BirthdaySection() {
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string }>();
 
   useEffect(() => {
-    const t = setTimeout(() => setDraft(data?.settings), 0);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDraft(data?.settings), 0);
+    return () => clearTimeout(timer);
   }, [data]);
 
   if (loading || (!draft && !error)) return <Loading />;
-  if (error || !data || !draft) return <ErrorMessage error={error ?? { kind: "other", message: "Indisponible" }} onRetry={reload} />;
+  if (error || !data || !draft) return <ErrorMessage error={error ?? { kind: "other", message: t("Indisponible") }} onRetry={reload} />;
 
   const changed = JSON.stringify(draft) !== JSON.stringify(data.settings);
   const reward = ledger.programs[0]?.rewardLabel;
@@ -54,8 +55,8 @@ export function BirthdaySection() {
       setNotice({
         tone: "ok",
         text: res.settings.enabled
-          ? "Activé. La page d'inscription demande maintenant l'anniversaire (facultatif). Les clients sont fêtés le matin du jour J."
-          : "Désactivé. L'anniversaire n'est plus demandé à l'inscription.",
+          ? t("Activé. La page d'inscription demande maintenant l'anniversaire (facultatif). Les clients sont fêtés le matin du jour J.")
+          : t("Désactivé. L'anniversaire n'est plus demandé à l'inscription."),
       });
     } catch (e) {
       setNotice({ tone: "error", text: toRemoteError(e).message });
@@ -65,11 +66,11 @@ export function BirthdaySection() {
   }
 
   return (
-    <Section title="Anniversaire">
+    <Section title={t("Anniversaire")}>
       <View style={{ padding: space.md, gap: space.md }}>
         <Toggle
-          title="Offre d'anniversaire"
-          text="Le matin de son anniversaire, le client reçoit un message sur sa carte. Une fois par an."
+          title={t("Offre d'anniversaire")}
+          text={t("Le matin de son anniversaire, le client reçoit un message sur sa carte. Une fois par an.")}
           value={draft.enabled}
           onChange={(enabled) => {
             setDraft({ ...draft, enabled });
@@ -77,21 +78,21 @@ export function BirthdaySection() {
           }}
         />
         <Toggle
-          title="Offrir une récompense"
-          text={`Ajoute une récompense sur sa carte${reward ? ` (« ${reward} »)` : ""}, à utiliser en caisse comme les autres.`}
+          title={t("Offrir une récompense")}
+          text={t("Ajoute une récompense sur sa carte{v}, à utiliser en caisse comme les autres.", { v: reward ? ` (« ${reward} »)` : "" })}
           value={draft.gift}
           onChange={(gift) => setDraft({ ...draft, gift })}
         />
         <Field
-          label="Message"
+          label={t("Message")}
           value={draft.message}
-          onChangeText={(t) => setDraft({ ...draft, message: t.slice(0, MAX) })}
+          onChangeText={(v) => setDraft({ ...draft, message: v.slice(0, MAX) })}
           multiline
-          hint={`${draft.message.length}/${MAX} caractères · s'affiche en notification sur la carte`}
+          hint={t("{length}/{MAX} caractères · s'affiche en notification sur la carte", { length: draft.message.length, MAX })}
         />
         {notice && <Notice tone={notice.tone} text={notice.text} />}
         <Button
-          label={changed ? "Enregistrer" : "Aucune modification"}
+          label={changed ? t("Enregistrer") : t("Aucune modification")}
           icon="save-outline"
           onPress={() => void save()}
           loading={saving}
@@ -99,11 +100,11 @@ export function BirthdaySection() {
         />
       </View>
       <Row
-        title={data.known ? `${plural(data.known, "client a", "clients ont")} donné leur anniversaire` : "Aucun anniversaire connu pour le moment"}
+        title={data.known ? tn(data.known, "{n} client a donné son anniversaire", "{n} clients ont donné leur anniversaire") : t("Aucun anniversaire connu pour le moment")}
         subtitle={
           data.known
-            ? `${plural(data.thisMonth, "anniversaire")} ce mois-ci · ${plural(data.celebratedThisYear, "client fêté", "clients fêtés")} cette année`
-            : "Il est demandé à l'inscription, une fois l'offre activée."
+            ? t("{v} ce mois-ci · {v2} cette année", { v: plural(data.thisMonth, "anniversaire"), v2: plural(data.celebratedThisYear, "client fêté", "clients fêtés") })
+            : t("Il est demandé à l'inscription, une fois l'offre activée.")
         }
         last
       />

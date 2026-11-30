@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useStore } from "@/lib/store";
 import { Text, TextInput } from "./text";
 import { radius, shadow, space, TAB_BAR_SPACE, type as typo, usePalette } from "./theme";
+import { t } from "@/lib/i18n";
 
 export type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -267,11 +268,11 @@ export function Stepper({
   );
   return (
     <View style={styles.stepper}>
-      {btn(-1, "remove", "Moins")}
+      {btn(-1, "remove", t("Moins"))}
       <Text style={{ color: p.text, fontSize: 32, fontWeight: "600", minWidth: 56, textAlign: "center", fontVariant: ["tabular-nums"] }} accessibilityLabel={`${label} : ${value}`}>
         {value}
       </Text>
-      {btn(1, "add", "Plus")}
+      {btn(1, "add", t("Plus"))}
     </View>
   );
 }
@@ -280,7 +281,7 @@ export function Stepper({
 
 export function Loading() {
   const p = usePalette();
-  return <ActivityIndicator style={{ marginTop: space.xl * 2 }} color={p.accent} accessibilityLabel="Chargement" />;
+  return <ActivityIndicator style={{ marginTop: space.xl * 2 }} color={p.accent} accessibilityLabel={t("Chargement")} />;
 }
 
 /** Rappel du mode démo, avec la sortie. */
@@ -289,11 +290,11 @@ export function DemoBanner({ onExit }: { onExit: () => void }) {
   return (
     <Animated.View entering={FadeInDown.duration(400)} style={[styles.demo, { backgroundColor: p.inverse }]}>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[typo.label, { color: p.accentLight }]}>Mode démo</Text>
-        <Text style={{ color: p.onInverse, fontSize: 14, lineHeight: 19 }}>Boutique fictive : explorez librement, rien n&apos;est enregistré.</Text>
+        <Text style={[typo.label, { color: p.accentLight }]}>{t("Mode démo")}</Text>
+        <Text style={{ color: p.onInverse, fontSize: 14, lineHeight: 19 }}>{t("Boutique fictive : explorez librement, rien n'est enregistré.")}</Text>
       </View>
       <Pressable onPress={onExit} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [styles.demoExit, { borderColor: p.nightLine, opacity: pressed ? 0.7 : 1 }]}>
-        <Text style={{ color: p.onInverse, fontSize: 13, fontWeight: "600" }}>Quitter</Text>
+        <Text style={{ color: p.onInverse, fontSize: 13, fontWeight: "600" }}>{t("Quitter")}</Text>
       </Pressable>
     </Animated.View>
   );
@@ -304,8 +305,8 @@ export function OwnerOnly({ what }: { what: string }) {
   return (
     <Message
       icon="lock-closed-outline"
-      title="Réservé au responsable"
-      text={`${what} : accessible uniquement avec le compte du responsable de la boutique.`}
+      title={t("Réservé au responsable")}
+      text={t("{what} : accessible uniquement avec le compte du responsable de la boutique.", { what })}
     />
   );
 }
@@ -328,9 +329,9 @@ export function ErrorMessage({ error, onRetry }: { error: { kind: string; messag
   return (
     <Message
       icon={error.kind === "offline" ? "cloud-offline-outline" : error.kind === "forbidden" ? "lock-closed-outline" : "alert-circle-outline"}
-      title={error.kind === "offline" ? "Hors ligne" : error.kind === "forbidden" ? "Accès réservé" : "Une erreur est survenue"}
+      title={error.kind === "offline" ? t("Hors ligne") : error.kind === "forbidden" ? t("Accès réservé") : t("Une erreur est survenue")}
       text={error.message}
-      action={onRetry && error.kind !== "forbidden" ? <Button label="Réessayer" variant="secondary" onPress={onRetry} /> : undefined}
+      action={onRetry && error.kind !== "forbidden" ? <Button label={t("Réessayer")} variant="secondary" onPress={onRetry} /> : undefined}
     />
   );
 }
@@ -367,7 +368,7 @@ export function StatTile({ label, value, hint, style }: { label: string; value: 
 export function Bars({
   data,
   allLabels,
-  description = "Histogramme",
+  description = t("Histogramme"),
 }: {
   data: { label: string; value: number }[];
   allLabels?: boolean;
@@ -440,9 +441,9 @@ export function Chips<T extends string>({
 
 /** Évolution par rapport à la période précédente : "+12 %", "−3 %", "nouveau". */
 export function trend(current: number, previous: number) {
-  if (!previous) return "Aucun sur la période précédente";
+  if (!previous) return t("Aucun sur la période précédente");
   const pct = Math.round(((current - previous) / previous) * 100);
-  return `${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct)} % par rapport à la période précédente`;
+  return t("{pct} % par rapport à la période précédente", { pct: `${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct)}` });
 }
 
 export function Badge({ text, tone = "neutral" }: { text: string; tone?: "neutral" | "ok" | "warn" | "accent" | "danger" }) {
@@ -468,14 +469,14 @@ export function SyncStatus() {
   const pending = ledger.pending.length;
   const color = !online || pending ? p.warn : p.ok;
   const label = !online
-    ? `Hors ligne${pending ? ` · ${pending} en attente` : ""}`
+    ? t("Hors ligne{v}", { v: pending ? t(" · {pending} en attente", { pending }) : "" })
     : syncing
-      ? "Synchronisation…"
+      ? t("Synchronisation…")
       : pending
-        ? `${pending} en attente`
-        : "À jour";
+        ? t("{pending} en attente", { pending })
+        : t("À jour");
   return (
-    <Pressable onPress={() => void syncNow()} accessibilityRole="button" accessibilityLabel={`${label}, toucher pour synchroniser`}>
+    <Pressable onPress={() => void syncNow()} accessibilityRole="button" accessibilityLabel={t("{label}, toucher pour synchroniser", { label })}>
       <View style={[styles.pill, { borderColor: p.line, backgroundColor: p.surface }]}>
         <View style={[styles.dot, { backgroundColor: color }]} />
         <Text style={{ color: p.text, fontSize: 12, fontWeight: "500", fontFamily: "mono" }}>{label}</Text>

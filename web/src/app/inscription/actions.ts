@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { clientIp, hit, tooMany } from "@/lib/ratelimit";
 import { z } from "zod";
 import { sendWelcomeMail } from "@/lib/welcome-mail";
+import { langFromHeader } from "@/lib/mail-lang";
 import { availablePlans, createAccount, createCheckout, SignupError, stripeConfig } from "@/lib/subscription";
 
 /** Pas de retour à la ligne ni de caractère de contrôle (ces noms vont dans les e-mails et les cartes). */
@@ -47,7 +48,9 @@ export async function signupAction(_prev: SignupState, formData: FormData): Prom
     return { errors, values };
   }
 
-  const wait = await hit(`signup:${clientIp(await headers())}`, 5, 60 * 60_000);
+  const h = await headers();
+  const lang = langFromHeader(h.get("accept-language"));
+  const wait = await hit(`signup:${clientIp(h)}`, 5, 60 * 60_000);
   if (wait) return { errors: { form: tooMany(wait) }, values };
 
   let merchantId: string;
@@ -55,11 +58,11 @@ export async function signupAction(_prev: SignupState, formData: FormData): Prom
   try {
     const { merchant, slug } = await createAccount(parsed.data);
     merchantId = merchant.id;
-    if (stripeConfig()) checkoutUrl = await createCheckout(merchant, parsed.data.email);
+    if (stripeConfig()) checkoutUrl = await createCheckout(merchant, parsed.data.email, lang);
     else {
       // Sans Stripe (développement) : pas de webhook de paiement, la bienvenue part tout de suite
       const { email, ownerName, businessName } = parsed.data;
-      after(() => sendWelcomeMail({ email, ownerName, businessName, slug }).catch((e) => console.error("[bienvenue]", e)));
+      after(() => sendWelcomeMail({ email, ownerName, businessName, slug, lang }).catch((e) => console.error("[bienvenue]", e)));
     }
   } catch (e) {
     if (e instanceof SignupError) return { errors: { email: e.message }, values };

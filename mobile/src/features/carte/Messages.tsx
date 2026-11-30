@@ -4,7 +4,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { Text } from "@/ui/text";
 import { api } from "@/lib/api";
-import { formatDateTime, plural } from "@/lib/format";
+import { formatDateTime, plural, tn } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import { toRemoteError, useRemote } from "@/lib/useRemote";
 import { Button, ErrorMessage, Field, Loading, Notice, Row, Section } from "@/ui/components";
@@ -13,6 +13,7 @@ import { space, usePalette } from "@/ui/theme";
 import { BirthdaySection } from "./Birthday";
 import { ReviewSection } from "./Review";
 import { WinbackSection } from "./Winback";
+import { t } from "@/lib/i18n";
 
 const MAX = 150;
 
@@ -37,7 +38,7 @@ export function MessagesSection() {
   async function send() {
     if (!session) return;
     const message = text.trim();
-    const ok = await confirm("Envoyer ce message ?", `« ${message} »\n\nIl s'affichera en notification sur la carte de vos clients.`, "Envoyer");
+    const ok = await confirm(t("Envoyer ce message ?"), t("« {message} »\n\nIl s'affichera en notification sur la carte de vos clients.", { message }), t("Envoyer"));
     if (!ok) return;
     setSending(true);
     setNotice(undefined);
@@ -45,7 +46,7 @@ export function MessagesSection() {
       const { campaign } = await api.sendCampaign(session.token, message);
       setData((d) => (d ? { ...d, campaigns: [campaign, ...d.campaigns], remainingToday: Math.max(0, d.remainingToday - 1) } : d));
       setText("");
-      setNotice({ tone: "ok", text: `Message envoyé à ${plural(campaign.recipients, "client")}` });
+      setNotice({ tone: "ok", text: t("Message envoyé à {v}", { v: plural(campaign.recipients, "client") }) });
     } catch (e) {
       setNotice({ tone: "error", text: toRemoteError(e).message });
     } finally {
@@ -58,15 +59,15 @@ export function MessagesSection() {
       <WinbackSection />
       <ReviewSection />
       <BirthdaySection />
-      <Section title="Nouveau message">
+      <Section title={t("Nouveau message")}>
         <View style={{ padding: space.md, gap: space.md }}>
           <Field
-            label="Message"
-            placeholder="Ex. : -20 % sur les pâtisseries ce week-end !"
+            label={t("Message")}
+            placeholder={t("Ex. : -20 % sur les pâtisseries ce week-end !")}
             value={text}
-            onChangeText={(t) => setText(t.slice(0, MAX))}
+            onChangeText={(v) => setText(v.slice(0, MAX))}
             multiline
-            hint={`${text.length}/${MAX} caractères · envoyé aux clients qui ont accepté les offres`}
+            hint={t("{length}/{MAX} caractères · envoyé aux clients qui ont accepté les offres", { length: text.length, MAX })}
           />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
             {IDEAS.map((idea) => (
@@ -82,17 +83,17 @@ export function MessagesSection() {
           </View>
           <Text style={{ color: p.muted, fontSize: 13 }}>
             {left > 0
-              ? `Encore ${plural(left, "message")} possible${left > 1 ? "s" : ""} aujourd'hui. Conseil : quelques messages par mois, pas plus, sinon vos clients coupent les notifications.`
-              : "Limite atteinte pour aujourd'hui (3 messages par 24 h, au-delà les téléphones ne notifient plus)."}
+              ? tn(left, "Encore {n} message possible aujourd'hui. Conseil : quelques messages par mois, pas plus, sinon vos clients coupent les notifications.", "Encore {n} messages possibles aujourd'hui. Conseil : quelques messages par mois, pas plus, sinon vos clients coupent les notifications.")
+              : t("Limite atteinte pour aujourd'hui (3 messages par 24 h, au-delà les téléphones ne notifient plus).")}
           </Text>
           {notice && <Notice tone={notice.tone} text={notice.text} />}
-          <Button label="Envoyer" icon="send-outline" onPress={send} loading={sending} disabled={text.trim().length < 3 || left === 0} />
+          <Button label={t("Envoyer")} icon="send-outline" onPress={send} loading={sending} disabled={text.trim().length < 3 || left === 0} />
         </View>
       </Section>
 
-      <Section title="Messages envoyés">
+      <Section title={t("Messages envoyés")}>
         {!data?.campaigns.length ? (
-          <Row title="Aucun message envoyé pour le moment" last />
+          <Row title={t("Aucun message envoyé pour le moment")} last />
         ) : (
           data.campaigns.map((c, i) => (
             <Row

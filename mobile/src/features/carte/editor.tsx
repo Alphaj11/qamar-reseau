@@ -15,6 +15,7 @@ import { toRemoteError } from "@/lib/useRemote";
 import { Text } from "@/ui/text";
 import { Button, Field, Notice, Section, Segmented, Stepper } from "@/ui/components";
 import { space, type as typo, usePalette } from "@/ui/theme";
+import { t } from "@/lib/i18n";
 
 export type SetField = <K extends keyof ProgramSettings>(key: K, value: ProgramSettings[K]) => void;
 
@@ -51,55 +52,55 @@ export function AppearanceSection({
 }) {
   const [applied, setApplied] = useState<string>();
 
-  function applyTemplate(t: CardTemplate) {
+  function applyTemplate(tpl: CardTemplate) {
     tap();
-    set("template", t.id);
-    set("bgColor", t.bgColor);
-    set("fgColor", t.fgColor);
-    set("accentColor", t.accentColor);
-    set("labelColor", t.fgColor);
-    set("stampIcon", t.icon);
+    set("template", tpl.id);
+    set("bgColor", tpl.bgColor);
+    set("fgColor", tpl.fgColor);
+    set("accentColor", tpl.accentColor);
+    set("labelColor", tpl.fgColor);
+    set("stampIcon", tpl.icon);
     set("pattern", true);
-    set("name", t.cardName);
-    set("rewardLabel", t.rewardLabel);
-    setApplied(t.label);
+    set("name", tpl.cardName);
+    set("rewardLabel", tpl.rewardLabel);
+    setApplied(tpl.label);
   }
 
   return (
     <>
-      <Section title="Modèles par métier">
+      <Section title={t("Modèles par métier")}>
         <View style={styles.form}>
-          <Hint text="Partez d'un modèle pensé pour votre métier : couleurs, pictogramme et offre. Tout reste modifiable ensuite." />
+          <Hint text={t("Partez d'un modèle pensé pour votre métier : couleurs, pictogramme et offre. Tout reste modifiable ensuite.")} />
           {TEMPLATE_GROUPS.map((g) => (
             <View key={g} style={{ gap: space.sm }}>
-              <GroupLabel text={g} />
+              <GroupLabel text={t(g)} />
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingRight: space.md }}>
-                {TEMPLATES.filter((t) => t.group === g).map((t) => (
-                  <TemplateTile key={t.id} t={t} active={draft.template === t.id} onPress={() => applyTemplate(t)} />
+                {TEMPLATES.filter((tpl) => tpl.group === g).map((tpl) => (
+                  <TemplateTile key={tpl.id} tpl={tpl} active={draft.template === tpl.id} onPress={() => applyTemplate(tpl)} />
                 ))}
               </ScrollView>
             </View>
           ))}
-          {applied && <Notice tone="ok" text={`Modèle « ${applied} » appliqué. Ajustez-le puis enregistrez.`} />}
+          {applied && <Notice tone="ok" text={t("Modèle « {applied} » appliqué. Ajustez-le puis enregistrez.", { applied })} />}
         </View>
       </Section>
 
-      <Section title="Identité">
+      <Section title={t("Identité")}>
         <View style={styles.form}>
           <LogoPicker logo={draft.logo} name={draft.merchantName} accent={draft.accentColor} bg={draft.bgColor} onLogo={onLogo} />
-          <Field label="Nom du commerce" value={draft.merchantName} onChangeText={(v) => set("merchantName", v)} maxLength={40} />
-          <Field label="Titre de la carte" value={draft.name} onChangeText={(v) => set("name", v)} maxLength={40} />
-          <Field label="Texte de la récompense" value={draft.rewardLabel} onChangeText={(v) => set("rewardLabel", v)} maxLength={60} placeholder="Ex. : 1 baguette offerte" />
+          <Field label={t("Nom du commerce")} value={draft.merchantName} onChangeText={(v) => set("merchantName", v)} maxLength={40} />
+          <Field label={t("Titre de la carte")} value={draft.name} onChangeText={(v) => set("name", v)} maxLength={40} />
+          <Field label={t("Texte de la récompense")} value={draft.rewardLabel} onChangeText={(v) => set("rewardLabel", v)} maxLength={60} placeholder={t("Ex. : 1 baguette offerte")} />
         </View>
       </Section>
 
-      <Section title="Photo de la bannière">
+      <Section title={t("Photo de la bannière")}>
         <View style={styles.form}>
           <BannerPicker banner={draft.banner} onBanner={onBanner} />
         </View>
       </Section>
 
-      <Section title="Couleurs">
+      <Section title={t("Couleurs")}>
         <View style={styles.form}>
           <View style={styles.presets}>
             {PRESETS.map(([bg, fg, accent]) => {
@@ -108,7 +109,7 @@ export function AppearanceSection({
                 <Pressable
                   key={bg}
                   accessibilityRole="button"
-                  accessibilityLabel={`Jeu de couleurs ${bg}`}
+                  accessibilityLabel={t("Jeu de couleurs {bg}", { bg })}
                   accessibilityState={{ selected: on }}
                   onPress={() => {
                     tap();
@@ -124,15 +125,15 @@ export function AppearanceSection({
               );
             })}
           </View>
-          <Hint text="Touchez une pastille ou saisissez un code couleur (#RRGGBB)." />
-          <ColorField label="Fond de la carte" value={draft.bgColor} onChange={(v) => set("bgColor", v)} />
-          <ColorField label="Texte" value={draft.fgColor} onChange={(v) => set("fgColor", v)} />
-          <ColorField label="Petits titres (Récompense, Membre…)" value={draft.labelColor ?? draft.fgColor} onChange={(v) => set("labelColor", v)} />
-          <ColorField label="Accent (tampons, barre)" value={draft.accentColor} onChange={(v) => set("accentColor", v)} />
+          <Hint text={t("Touchez une pastille ou saisissez un code couleur (#RRGGBB).")} />
+          <ColorField label={t("Fond de la carte")} value={draft.bgColor} onChange={(v) => set("bgColor", v)} />
+          <ColorField label={t("Texte")} value={draft.fgColor} onChange={(v) => set("fgColor", v)} />
+          <ColorField label={t("Petits titres (Récompense, Membre…)")} value={draft.labelColor ?? draft.fgColor} onChange={(v) => set("labelColor", v)} />
+          <ColorField label={t("Accent (tampons, barre)")} value={draft.accentColor} onChange={(v) => set("accentColor", v)} />
         </View>
       </Section>
 
-      <Section title="Pictogramme">
+      <Section title={t("Pictogramme")}>
         <View style={styles.form}>
           <IconGrid
             value={draft.stampIcon}
@@ -143,8 +144,8 @@ export function AppearanceSection({
           />
           <Segmented
             options={[
-              { value: "on", label: "Motif en filigrane" },
-              { value: "off", label: "Fond uni" },
+              { value: "on", label: t("Motif en filigrane") },
+              { value: "off", label: t("Fond uni") },
             ]}
             value={draft.pattern ? "on" : "off"}
             onChange={(v) => {
@@ -152,7 +153,7 @@ export function AppearanceSection({
               set("pattern", v === "on");
             }}
           />
-          <Hint text="Le pictogramme remplit les tampons et peut décorer le fond de la carte, très discrètement." />
+          <Hint text={t("Le pictogramme remplit les tampons et peut décorer le fond de la carte, très discrètement.")} />
         </View>
       </Section>
     </>
@@ -165,29 +166,29 @@ function GroupLabel({ text }: { text: string }) {
 }
 
 /** Mini carte aux couleurs du modèle. */
-function TemplateTile({ t, active, onPress }: { t: CardTemplate; active: boolean; onPress: () => void }) {
+function TemplateTile({ tpl, active, onPress }: { tpl: CardTemplate; active: boolean; onPress: () => void }) {
   const p = usePalette();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Modèle ${t.label}`}
+      accessibilityLabel={t("Modèle {label}", { label: tpl.label })}
       accessibilityState={{ selected: active }}
       style={({ pressed }) => [{ gap: 6, width: 112, transform: [{ scale: pressed ? 0.96 : 1 }] }]}
     >
-      <View style={[styles.tile, { backgroundColor: t.bgColor, borderColor: active ? p.accent : "transparent" }]}>
+      <View style={[styles.tile, { backgroundColor: tpl.bgColor, borderColor: active ? p.accent : "transparent" }]}>
         <SvgXml
-          xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 140" preserveAspectRatio="xMidYMid slice">${patternSvg(t.icon, 224, 140, t.fgColor, 0.1)}</svg>`}
+          xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 140" preserveAspectRatio="xMidYMid slice">${patternSvg(tpl.icon, 224, 140, tpl.fgColor, 0.1)}</svg>`}
           width="100%"
           height="100%"
           style={StyleSheet.absoluteFill}
         />
-        <View style={[styles.tileBadge, { backgroundColor: t.accentColor }]}>
-          <SvgXml xml={iconXml(t.icon)} width={18} height={18} color={t.bgColor} />
+        <View style={[styles.tileBadge, { backgroundColor: tpl.accentColor }]}>
+          <SvgXml xml={iconXml(tpl.icon)} width={18} height={18} color={tpl.bgColor} />
         </View>
         <View style={{ flexDirection: "row", gap: 3 }}>
           {[0, 1, 2, 3, 4].map((i) => (
-            <View key={i} style={[styles.tileDot, { backgroundColor: i < 3 ? t.accentColor : "transparent", borderColor: t.accentColor }]} />
+            <View key={i} style={[styles.tileDot, { backgroundColor: i < 3 ? tpl.accentColor : "transparent", borderColor: tpl.accentColor }]} />
           ))}
         </View>
         {active && (
@@ -197,7 +198,7 @@ function TemplateTile({ t, active, onPress }: { t: CardTemplate; active: boolean
         )}
       </View>
       <Text style={{ color: p.text, fontSize: 13, fontWeight: active ? "600" : "500" }} numberOfLines={1}>
-        {t.label}
+        {tpl.label}
       </Text>
     </Pressable>
   );
@@ -241,13 +242,13 @@ function LogoPicker({ logo, name, accent, bg, onLogo }: { logo?: string; name: s
     setError(undefined);
     if (Platform.OS !== "web") {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) return setError("Accès aux photos refusé. Autorisez-le dans les réglages du téléphone.");
+      if (!perm.granted) return setError(t("Accès aux photos refusé. Autorisez-le dans les réglages du téléphone."));
     }
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.7, base64: true });
     const asset = res.canceled ? undefined : res.assets[0];
     if (!asset) return;
     const image = asset.base64 ?? (asset.uri.startsWith("data:") ? asset.uri : undefined);
-    if (!image) return setError("Image illisible, essayez-en une autre.");
+    if (!image) return setError(t("Image illisible, essayez-en une autre."));
     setBusy(true);
     try {
       const out = await api.uploadLogo(session.token, image);
@@ -277,24 +278,24 @@ function LogoPicker({ logo, name, accent, bg, onLogo }: { logo?: string; name: s
     <View style={{ gap: space.sm }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         {logo ? (
-          <Image source={{ uri: logo }} style={[styles.logo, { borderColor: p.line }]} accessibilityLabel="Logo actuel" />
+          <Image source={{ uri: logo }} style={[styles.logo, { borderColor: p.line }]} accessibilityLabel={t("Logo actuel")} />
         ) : (
           <View style={[styles.logo, { backgroundColor: accent, borderColor: p.line, alignItems: "center", justifyContent: "center" }]}>
             <Text style={{ color: bg, fontSize: 24, fontWeight: "700" }}>{name.charAt(0).toUpperCase() || "Q"}</Text>
           </View>
         )}
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ color: p.text, fontWeight: "600", fontSize: 15 }}>Logo</Text>
-          <Hint text={logo ? "Affiché sur la carte et dans le Wallet." : "Sans logo, l'initiale du commerce est affichée."} />
+          <Text style={{ color: p.text, fontWeight: "600", fontSize: 15 }}>{t("Logo")}</Text>
+          <Hint text={logo ? t("Affiché sur la carte et dans le Wallet.") : t("Sans logo, l'initiale du commerce est affichée.")} />
         </View>
       </View>
       <View style={{ flexDirection: "row", gap: space.sm }}>
         <View style={{ flex: 1 }}>
-          <Button label={logo ? "Changer" : "Ajouter un logo"} icon="image-outline" variant="secondary" onPress={() => void pick()} loading={busy} />
+          <Button label={logo ? t("Changer") : t("Ajouter un logo")} icon="image-outline" variant="secondary" onPress={() => void pick()} loading={busy} />
         </View>
         {logo ? (
           <View style={{ flex: 1 }}>
-            <Button label="Retirer" variant="secondary" onPress={() => void remove()} disabled={busy} />
+            <Button label={t("Retirer")} variant="secondary" onPress={() => void remove()} disabled={busy} />
           </View>
         ) : null}
       </View>
@@ -315,13 +316,13 @@ function BannerPicker({ banner, onBanner }: { banner?: string; onBanner: (banner
     setError(undefined);
     if (Platform.OS !== "web") {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) return setError("Accès aux photos refusé. Autorisez-le dans les réglages du téléphone.");
+      if (!perm.granted) return setError(t("Accès aux photos refusé. Autorisez-le dans les réglages du téléphone."));
     }
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [25, 10], quality: 0.7, base64: true });
     const asset = res.canceled ? undefined : res.assets[0];
     if (!asset) return;
     const image = asset.base64 ?? (asset.uri.startsWith("data:") ? asset.uri : undefined);
-    if (!image) return setError("Image illisible, essayez-en une autre.");
+    if (!image) return setError(t("Image illisible, essayez-en une autre."));
     setBusy(true);
     try {
       const out = await api.uploadBanner(session.token, image);
@@ -350,21 +351,21 @@ function BannerPicker({ banner, onBanner }: { banner?: string; onBanner: (banner
   return (
     <View style={{ gap: space.sm }}>
       {banner ? (
-        <Image source={{ uri: banner }} style={[styles.banner, { borderColor: p.line }]} accessibilityLabel="Photo de bannière actuelle" />
+        <Image source={{ uri: banner }} style={[styles.banner, { borderColor: p.line }]} accessibilityLabel={t("Photo de bannière actuelle")} />
       ) : (
         <View style={[styles.banner, { borderColor: p.line, backgroundColor: p.surface2, alignItems: "center", justifyContent: "center", gap: 4 }]}>
           <Ionicons name="image-outline" size={26} color={p.muted} />
-          <Text style={{ color: p.muted, fontSize: 13 }}>Aucune photo : fond uni ou motif</Text>
+          <Text style={{ color: p.muted, fontSize: 13 }}>{t("Aucune photo : fond uni ou motif")}</Text>
         </View>
       )}
-      <Hint text="Votre vitrine, votre produit phare, votre ambiance… Elle s'affiche derrière les tampons, sur la carte et dans le Wallet." />
+      <Hint text={t("Votre vitrine, votre produit phare, votre ambiance… Elle s'affiche derrière les tampons, sur la carte et dans le Wallet.")} />
       <View style={{ flexDirection: "row", gap: space.sm }}>
         <View style={{ flex: 1 }}>
-          <Button label={banner ? "Changer la photo" : "Ajouter une photo"} icon="camera-outline" variant="secondary" onPress={() => void pick()} loading={busy} />
+          <Button label={banner ? t("Changer la photo") : t("Ajouter une photo")} icon="camera-outline" variant="secondary" onPress={() => void pick()} loading={busy} />
         </View>
         {banner ? (
           <View style={{ flex: 1 }}>
-            <Button label="Retirer" variant="secondary" onPress={() => void remove()} disabled={busy} />
+            <Button label={t("Retirer")} variant="secondary" onPress={() => void remove()} disabled={busy} />
           </View>
         ) : null}
       </View>
@@ -379,36 +380,36 @@ export function OfferSection({ draft, set, hasCustomers }: { draft: ProgramSetti
   const stamps = draft.type === "stamps";
   return (
     <>
-      <Section title="Mécanique">
+      <Section title={t("Mécanique")}>
         <View style={styles.form}>
           <Segmented
             options={[
-              { value: "stamps", label: "Tampons" },
-              { value: "points", label: "Points" },
+              { value: "stamps", label: t("Tampons") },
+              { value: "points", label: t("Points") },
             ]}
             value={draft.type}
             onChange={(v) => set("type", v)}
             disabled={hasCustomers}
           />
-          {hasCustomers && <Hint text="Le type ne peut plus changer : des clients ont déjà une carte." />}
+          {hasCustomers && <Hint text={t("Le type ne peut plus changer : des clients ont déjà une carte.")} />}
           {stamps ? (
             <View style={{ gap: 6 }}>
-              <Label text="Tampons pour une récompense" />
-              <Stepper value={draft.stampsRequired} onChange={(v) => set("stampsRequired", v)} min={3} max={20} label="Tampons requis" />
+              <Label text={t("Tampons pour une récompense")} />
+              <Stepper value={draft.stampsRequired} onChange={(v) => set("stampsRequired", v)} min={3} max={20} label={t("Tampons requis")} />
             </View>
           ) : (
             <>
-              <NumberField label="Points pour une récompense" value={draft.pointsRequired} onChange={(v) => set("pointsRequired", v)} />
-              <NumberField label="Points par euro dépensé" value={draft.pointsPerEuro} onChange={(v) => set("pointsPerEuro", v)} decimal />
+              <NumberField label={t("Points pour une récompense")} value={draft.pointsRequired} onChange={(v) => set("pointsRequired", v)} />
+              <NumberField label={t("Points par euro dépensé")} value={draft.pointsPerEuro} onChange={(v) => set("pointsPerEuro", v)} decimal />
             </>
           )}
         </View>
       </Section>
-      <Section title="Récompense">
+      <Section title={t("Récompense")}>
         <View style={styles.form}>
-          <Field label="Ce que le client gagne" value={draft.rewardLabel} onChangeText={(v) => set("rewardLabel", v)} maxLength={60} placeholder="Ex. : 1 café offert" />
+          <Field label={t("Ce que le client gagne")} value={draft.rewardLabel} onChangeText={(v) => set("rewardLabel", v)} maxLength={60} placeholder={t("Ex. : 1 café offert")} />
           <View style={{ gap: 6 }}>
-            <Label text="Idées de récompense" />
+            <Label text={t("Idées de récompense")} />
             <View style={styles.suggestions}>
               {REWARD_IDEAS.map((idea) => (
                 <Suggestion key={idea} text={idea} active={draft.rewardLabel === idea} onPress={() => set("rewardLabel", idea)} />
@@ -416,16 +417,16 @@ export function OfferSection({ draft, set, hasCustomers }: { draft: ProgramSetti
             </View>
           </View>
           <NumberField
-            label={`Cadeau de bienvenue (${stamps ? "tampons" : "points"} offerts à l'inscription)`}
+            label={t("Cadeau de bienvenue ({v} offerts à l'inscription)", { v: stamps ? t("tampons") : t("points") })}
             value={draft.welcomeBonus}
             onChange={(v) => set("welcomeBonus", v)}
           />
-          <Hint text="Un petit cadeau de bienvenue (1 tampon) aide le client à se sentir déjà engagé." />
+          <Hint text={t("Un petit cadeau de bienvenue (1 tampon) aide le client à se sentir déjà engagé.")} />
         </View>
       </Section>
-      <Section title="Conditions">
+      <Section title={t("Conditions")}>
         <View style={styles.form}>
-          <Field label="Conditions du programme (au dos de la carte)" value={draft.terms ?? ""} onChangeText={(v) => set("terms", v)} multiline maxLength={500} />
+          <Field label={t("Conditions du programme (au dos de la carte)")} value={draft.terms ?? ""} onChangeText={(v) => set("terms", v)} multiline maxLength={500} />
         </View>
       </Section>
     </>
@@ -468,14 +469,14 @@ export function ProximitySection({ locations, onChange }: { locations: StoreLoca
     try {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (!perm.granted) {
-        setNotice({ tone: "error", text: "Position refusée. Autorisez-la dans les réglages du téléphone, ou saisissez l'adresse." });
+        setNotice({ tone: "error", text: t("Position refusée. Autorisez-la dans les réglages du téléphone, ou saisissez l'adresse.") });
         return;
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       onChange([...locations, { latitude: round(pos.coords.latitude), longitude: round(pos.coords.longitude), relevantText: "" }]);
-      setNotice({ tone: "ok", text: "Boutique ajoutée à votre position. Pensez à enregistrer." });
+      setNotice({ tone: "ok", text: t("Boutique ajoutée à votre position. Pensez à enregistrer.") });
     } catch {
-      setNotice({ tone: "error", text: "Impossible d'obtenir la position. Réessayez à l'extérieur ou saisissez l'adresse." });
+      setNotice({ tone: "error", text: t("Impossible d'obtenir la position. Réessayez à l'extérieur ou saisissez l'adresse.") });
     } finally {
       setLocating(false);
     }
@@ -483,45 +484,45 @@ export function ProximitySection({ locations, onChange }: { locations: StoreLoca
 
   return (
     <>
-      <Section title="Comment ça marche">
+      <Section title={t("Comment ça marche")}>
         <View style={styles.form}>
           <Text style={{ color: p.text, fontSize: 14, lineHeight: 20 }}>
-            Quand un client qui a votre carte passe près d&apos;une de vos boutiques, son téléphone peut afficher la carte :
+            {t("Quand un client qui a votre carte passe près d'une de vos boutiques, son téléphone peut afficher la carte :")}
           </Text>
-          <Bullet text="iPhone : la carte apparaît sur l'écran verrouillé avec votre texte. Rayon court (de l'ordre d'une centaine de mètres), fixé par Apple." />
-          <Bullet text="Android : Google Wallet envoie une notification. Google choisit le rayon, le délai et le texte." />
-          <Hint text="Ce n'est pas garanti à chaque passage : le téléphone décide selon ses réglages (localisation, mode économie, suggestions Wallet). Ne promettez pas une alerte systématique à vos clients." />
+          <Bullet text={t("iPhone : la carte apparaît sur l'écran verrouillé avec votre texte. Rayon court (de l'ordre d'une centaine de mètres), fixé par Apple.")} />
+          <Bullet text={t("Android : Google Wallet envoie une notification. Google choisit le rayon, le délai et le texte.")} />
+          <Hint text={t("Ce n'est pas garanti à chaque passage : le téléphone décide selon ses réglages (localisation, mode économie, suggestions Wallet). Ne promettez pas une alerte systématique à vos clients.")} />
         </View>
       </Section>
 
-      <Section title={`Boutiques · ${locations.length}/10`}>
+      <Section title={t("Boutiques · {length}/10", { length: locations.length })}>
         <View style={styles.form}>
-          {locations.length === 0 && <Hint text="Aucune adresse pour le moment. Depuis la boutique, un geste suffit ; sinon, saisissez l'adresse." />}
+          {locations.length === 0 && <Hint text={t("Aucune adresse pour le moment. Depuis la boutique, un geste suffit ; sinon, saisissez l'adresse.")} />}
           {locations.map((l, i) => (
             <View key={i} style={[styles.location, { borderColor: p.line }]}>
-              <Text style={{ color: p.text, fontWeight: "600" }}>Boutique {i + 1}</Text>
+              <Text style={{ color: p.text, fontWeight: "600" }}>{t("Boutique {v}", { v: i + 1 })}</Text>
               <Field
-                label="Texte sur l'écran verrouillé (iPhone)"
+                label={t("Texte sur l'écran verrouillé (iPhone)")}
                 value={l.relevantText ?? ""}
                 onChangeText={(v) => update(i, { relevantText: v })}
                 maxLength={80}
-                placeholder="Ex. : Votre café offert vous attend juste à côté"
+                placeholder={t("Ex. : Votre café offert vous attend juste à côté")}
               />
               <View style={{ flexDirection: "row", gap: space.sm }}>
                 <View style={{ flex: 1 }}>
-                  <NumberField label="Latitude" value={l.latitude} onChange={(v) => update(i, { latitude: v })} decimal signed />
+                  <NumberField label={t("Latitude")} value={l.latitude} onChange={(v) => update(i, { latitude: v })} decimal signed />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <NumberField label="Longitude" value={l.longitude} onChange={(v) => update(i, { longitude: v })} decimal signed />
+                  <NumberField label={t("Longitude")} value={l.longitude} onChange={(v) => update(i, { longitude: v })} decimal signed />
                 </View>
               </View>
-              <Button label="Retirer cette boutique" variant="danger" onPress={() => onChange(locations.filter((_, j) => j !== i))} />
+              <Button label={t("Retirer cette boutique")} variant="danger" onPress={() => onChange(locations.filter((_, j) => j !== i))} />
             </View>
           ))}
           {notice && <Notice tone={notice.tone} text={notice.text} />}
           {locations.length < 10 && (
             <>
-              <Button label="Ajouter ma position actuelle" icon="locate-outline" onPress={() => void addHere()} loading={locating} />
+              <Button label={t("Ajouter ma position actuelle")} icon="locate-outline" onPress={() => void addHere()} loading={locating} />
               <AddressSearch onFound={(lat, lng) => onChange([...locations, { latitude: lat, longitude: lng, relevantText: "" }])} />
             </>
           )}
@@ -543,11 +544,11 @@ function AddressSearch({ onFound }: { onFound: (lat: number, lng: number) => voi
     setError(undefined);
     try {
       const [hit] = await Location.geocodeAsync(address);
-      if (!hit) return setError("Adresse introuvable");
+      if (!hit) return setError(t("Adresse introuvable"));
       onFound(round(hit.latitude), round(hit.longitude));
       setAddress("");
     } catch {
-      setError("Recherche impossible pour le moment");
+      setError(t("Recherche impossible pour le moment"));
     } finally {
       setBusy(false);
     }
@@ -555,8 +556,8 @@ function AddressSearch({ onFound }: { onFound: (lat: number, lng: number) => voi
 
   return (
     <View style={{ gap: space.sm }}>
-      <Field label="Ou par adresse" value={address} onChangeText={setAddress} placeholder="12 rue de la Paix, 75002 Paris" error={error} />
-      <Button label="Ajouter cette adresse" variant="secondary" icon="search-outline" onPress={() => void search()} loading={busy} disabled={address.trim().length < 5} />
+      <Field label={t("Ou par adresse")} value={address} onChangeText={setAddress} placeholder={t("12 rue de la Paix, 75002 Paris")} error={error} />
+      <Button label={t("Ajouter cette adresse")} variant="secondary" icon="search-outline" onPress={() => void search()} loading={busy} disabled={address.trim().length < 5} />
     </View>
   );
 }
@@ -601,16 +602,16 @@ export function NumberField({
 }) {
   const [text, setText] = useState(String(value));
   useEffect(() => {
-    const t = setTimeout(() => setText((cur) => (Number.parseFloat(cur.replace(",", ".")) === value ? cur : String(value))), 0);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setText((cur) => (Number.parseFloat(cur.replace(",", ".")) === value ? cur : String(value))), 0);
+    return () => clearTimeout(timer);
   }, [value]);
   return (
     <Field
       label={label}
       value={text}
       keyboardType={decimal ? (signed ? "numbers-and-punctuation" : "decimal-pad") : "number-pad"}
-      onChangeText={(t) => {
-        const clean = t.replace(signed ? /[^\d.,-]/g : decimal ? /[^\d.,]/g : /\D/g, "");
+      onChangeText={(v) => {
+        const clean = v.replace(signed ? /[^\d.,-]/g : decimal ? /[^\d.,]/g : /\D/g, "");
         setText(clean);
         const n = decimal ? Number.parseFloat(clean.replace(",", ".")) : Number.parseInt(clean, 10);
         if (Number.isFinite(n)) onChange(n);
@@ -638,10 +639,10 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
           <Field
             label={label}
             value={value}
-            onChangeText={(t) => onChange(t.startsWith("#") ? t.slice(0, 7) : `#${t.slice(0, 6)}`)}
+            onChangeText={(v) => onChange(v.startsWith("#") ? v.slice(0, 7) : `#${v.slice(0, 6)}`)}
             autoCapitalize="none"
             autoCorrect={false}
-            error={valid ? undefined : "Format #RRGGBB"}
+            error={valid ? undefined : t("Format #RRGGBB")}
           />
         </View>
         <View style={[styles.swatch, { backgroundColor: valid ? value : "transparent", borderColor: p.line, marginBottom: valid ? 0 : 22 }]} />

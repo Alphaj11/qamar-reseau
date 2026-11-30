@@ -11,6 +11,7 @@ import { useStore } from "@/lib/store";
 import { Button, SyncStatus } from "@/ui/components";
 import { Text, TextInput } from "@/ui/text";
 import { radius, space, TAB_BAR_SPACE, type as typo, usePalette } from "@/ui/theme";
+import { t } from "@/lib/i18n";
 
 // Le QR de la carte contient le numéro de série (lettres, chiffres, - et _)
 const SERIAL = /^[A-Za-z0-9_-]{4,64}$/;
@@ -38,7 +39,7 @@ export default function Scan() {
   function open(serial: string) {
     const s = serial.trim();
     if (!SERIAL.test(s)) {
-      setError("Ce QR code n'est pas une carte de fidélité.");
+      setError(t("Ce QR code n'est pas une carte de fidélité."));
       return;
     }
     setError(undefined);
@@ -64,9 +65,9 @@ export default function Scan() {
         >
           <Animated.View entering={FadeInDown.duration(400)} style={styles.head}>
             <View style={{ flex: 1, gap: 4 }}>
-              <Text style={[typo.label, { color: p.nightMuted }]}>Caisse · {session?.staff.name}</Text>
+              <Text style={[typo.label, { color: p.nightMuted }]}>{t("Caisse · {name}", { name: session?.staff.name })}</Text>
               <Text style={[typo.titleL, { color: p.onInverse }]}>
-                Scanner<Text style={[typo.titleL, { color: p.accent }]}>.</Text>
+                {t("Scanner")}<Text style={[typo.titleL, { color: p.accent }]}>.</Text>
               </Text>
             </View>
             <SyncStatus />
@@ -76,14 +77,12 @@ export default function Scan() {
             <View style={[styles.alert, { backgroundColor: p.dangerSoft, borderColor: "rgba(210,56,42,0.4)" }]}>
               <Ionicons name="alert-circle" size={20} color="#ff7b6e" />
               <View style={{ flex: 1, gap: 4 }}>
-                <Text style={{ color: p.onInverse, fontWeight: "600" }}>Passages refusés à la synchronisation</Text>
+                <Text style={{ color: p.onInverse, fontWeight: "600" }}>{t("Passages refusés à la synchronisation")}</Text>
                 {ledger.rejected.slice(-3).map((r) => (
-                  <Text key={r.op.clientOpId} style={{ color: p.nightMuted, fontSize: 13 }}>
-                    Carte {r.op.serial} · {r.reason}
-                  </Text>
+                  <Text key={r.op.clientOpId} style={{ color: p.nightMuted, fontSize: 13 }}>{t("Carte {serial} · {reason}", { serial: r.op.serial, reason: t(r.reason) })}</Text>
                 ))}
                 <Pressable onPress={dismissRejected} accessibilityRole="button" hitSlop={8}>
-                  <Text style={{ color: p.accentLight, fontWeight: "600", marginTop: 4 }}>J&apos;ai compris</Text>
+                  <Text style={{ color: p.accentLight, fontWeight: "600", marginTop: 4 }}>{t("J'ai compris")}</Text>
                 </Pressable>
               </View>
             </View>
@@ -95,11 +94,11 @@ export default function Scan() {
                 <View style={[styles.camIcon, { backgroundColor: p.accentSoft }]}>
                   <Ionicons name="camera-outline" size={30} color={p.accent} />
                 </View>
-                <Text style={{ color: p.onInverse, textAlign: "center", fontSize: 17, fontWeight: "600" }}>Autorisez l&apos;appareil photo</Text>
+                <Text style={{ color: p.onInverse, textAlign: "center", fontSize: 17, fontWeight: "600" }}>{t("Autorisez l'appareil photo")}</Text>
                 <Text style={{ color: p.nightMuted, textAlign: "center", fontSize: 14, lineHeight: 20 }}>
-                  Il sert uniquement à lire le QR code de la carte de vos clients.
+                  {t("Il sert uniquement à lire le QR code de la carte de vos clients.")}
                 </Text>
-                <Button label="Autoriser" icon="camera-outline" onPress={() => void requestPermission()} />
+                <Button label={t("Autoriser")} icon="camera-outline" onPress={() => void requestPermission()} />
               </View>
             ) : focused ? (
               <CameraView style={StyleSheet.absoluteFill} facing="back" barcodeScannerSettings={{ barcodeTypes: ["qr"] }} onBarcodeScanned={onScanned} />
@@ -108,20 +107,20 @@ export default function Scan() {
           </Animated.View>
 
           <Text style={{ color: p.nightMuted, textAlign: "center", fontSize: 14 }}>
-            {granted ? "Placez le QR code de la carte dans le cadre" : "Ou saisissez le numéro de la carte ci-dessous"}
+            {granted ? t("Placez le QR code de la carte dans le cadre") : t("Ou saisissez le numéro de la carte ci-dessous")}
           </Text>
 
           <Animated.View entering={FadeInDown.duration(500).delay(160)} style={[styles.manual, { backgroundColor: p.night2, borderColor: p.nightLine }]}>
-            <Text style={[typo.label, { color: p.nightMuted }]}>Numéro de la carte</Text>
+            <Text style={[typo.label, { color: p.nightMuted }]}>{t("Numéro de la carte")}</Text>
             <View style={styles.inputRow}>
               <TextInput
                 value={manual}
                 onChangeText={setManual}
-                placeholder="ex. 8fK2-xQ…"
+                placeholder={t("ex. 8fK2-xQ…")}
                 placeholderTextColor="#5f5b56"
                 autoCapitalize="none"
                 autoCorrect={false}
-                accessibilityLabel="Numéro de la carte"
+                accessibilityLabel={t("Numéro de la carte")}
                 onSubmitEditing={() => open(manual)}
                 returnKeyType="go"
                 style={[styles.input, { color: p.onInverse, borderColor: error ? p.danger : p.nightLine, fontFamily: "mono" }]}
@@ -130,7 +129,7 @@ export default function Scan() {
                 onPress={() => open(manual)}
                 disabled={!manual.trim()}
                 accessibilityRole="button"
-                accessibilityLabel="Ouvrir la carte"
+                accessibilityLabel={t("Ouvrir la carte")}
                 style={({ pressed }) => [styles.go, { backgroundColor: p.accent, opacity: manual.trim() ? 1 : 0.35, transform: [{ scale: pressed ? 0.94 : 1 }] }]}
               >
                 <Ionicons name="arrow-forward" size={22} color="#fff" />

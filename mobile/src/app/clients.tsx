@@ -10,6 +10,7 @@ import type { CustomerRow } from "@/lib/types";
 import { useRemote } from "@/lib/useRemote";
 import { Badge, ErrorMessage, Field, Loading, Message, Row, ScrollScreen, Section } from "@/ui/components";
 import { usePalette } from "@/ui/theme";
+import { t } from "@/lib/i18n";
 
 export default function Clients() {
   const p = usePalette();
@@ -19,21 +20,21 @@ export default function Clients() {
 
   // Recherche envoyée 300 ms après la dernière frappe
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(query), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDebounced(query), 300);
+    return () => clearTimeout(timer);
   }, [query]);
 
   const { data, error, loading, refreshing, reload } = useRemote((token) => api.customers(token, debounced), [debounced]);
   const program = ledger.programs[0];
 
   const balance = (c: CustomerRow) =>
-    program?.type === "points" ? `${c.points} pts` : `${c.stamps}/${program?.stampsRequired ?? "?"}`;
+    program?.type === "points" ? t("{points} pts", { points: c.points }) : `${c.stamps}/${program?.stampsRequired ?? "?"}`;
 
   return (
     <ScrollScreen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} />}>
       <Field
-        label="Rechercher"
-        placeholder="Prénom, e-mail, téléphone ou n° de carte"
+        label={t("Rechercher")}
+        placeholder={t("Prénom, e-mail, téléphone ou n° de carte")}
         value={query}
         onChangeText={setQuery}
         autoCapitalize="none"
@@ -48,8 +49,8 @@ export default function Clients() {
       ) : !data?.customers.length ? (
         <Message
           icon="people-outline"
-          title={debounced ? "Aucun résultat" : "Pas encore de clients"}
-          text={debounced ? "Essayez un autre nom ou numéro." : "Les clients apparaissent ici dès qu'ils s'inscrivent avec le QR code du comptoir."}
+          title={debounced ? t("Aucun résultat") : t("Pas encore de clients")}
+          text={debounced ? t("Essayez un autre nom ou numéro.") : t("Les clients apparaissent ici dès qu'ils s'inscrivent avec le QR code du comptoir.")}
         />
       ) : (
         <Section title={plural(data.customers.length, "client")}>
@@ -57,11 +58,11 @@ export default function Clients() {
             <Row
               key={c.serial}
               title={c.firstName}
-              subtitle={`${plural(c.visits, "passage")} · dernier ${formatRelative(c.lastVisitAt)}`}
+              subtitle={t("{v} · dernier {v2}", { v: plural(c.visits, "passage"), v2: formatRelative(c.lastVisitAt) })}
               right={
                 <View style={{ alignItems: "flex-end", gap: 4 }}>
                   <Text style={{ color: p.text, fontWeight: "600" }}>{balance(c)}</Text>
-                  {c.rewardsAvailable > 0 && <Badge text="Récompense" tone="ok" />}
+                  {c.rewardsAvailable > 0 && <Badge text={t("Récompense")} tone="ok" />}
                 </View>
               }
               onPress={() => router.push({ pathname: "/customer/[serial]", params: { serial: c.serial } })}
