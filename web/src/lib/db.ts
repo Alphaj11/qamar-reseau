@@ -28,6 +28,8 @@ export function hashPin(pin: string, salt = crypto.randomBytes(16).toString("hex
 
 export function verifyPin(pin: string, stored: string) {
   const [salt, hash] = stored.split(":");
+  // Empreinte abîmée (saisie à la main dans la base, par exemple) : code refusé, pas d'erreur serveur
+  if (!salt || !hash || !/^[0-9a-f]{64}$/i.test(hash)) return false;
   const candidate = Buffer.from(hashPin(pin, salt).split(":")[1], "hex");
   const expected = Buffer.from(hash, "hex");
   return candidate.length === expected.length && crypto.timingSafeEqual(candidate, expected);
