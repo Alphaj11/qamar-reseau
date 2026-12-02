@@ -11,6 +11,10 @@ import { QamarLogo } from "@/ui/logo";
 import { type as typo, usePalette } from "@/ui/theme";
 import { lang, LANGS, setLang, t } from "@/lib/i18n";
 
+// Adresse du site en ligne, écrite en clair et tirée du serveur configuré
+// (en production : app.qamar-conception.fr).
+const SIGNUP_SITE = API_URL.replace(/^https?:\/\//, "");
+
 export default function Login() {
   const p = usePalette();
   const insets = useSafeAreaInsets();
@@ -96,6 +100,16 @@ export default function Login() {
               {t("Une boulangerie fictive pour tout essayer : caisse, studio de carte, statistiques. Rien n'est enregistré.")}
             </Text>
           </View>
+          {/* Sur iPhone / Android : simple mention de l'adresse d'inscription, en texte (ni lien,
+              ni bouton, ni prix, ni formule qui pousse à acheter), pour rester dans la règle App Store 3.1.1. */}
+          {Platform.OS !== "web" && (
+            <View style={{ gap: 6, borderTopWidth: 1, borderTopColor: p.line, paddingTop: 20, alignItems: "center" }}>
+              <Text style={{ color: p.muted, fontSize: 14, fontWeight: "600", textAlign: "center" }}>{t("Pas encore de compte ?")}</Text>
+              <Text style={{ color: p.muted, fontSize: 13, lineHeight: 18, textAlign: "center" }}>
+                {t("Les comptes boutique se créent sur {site}", { site: SIGNUP_SITE })}
+              </Text>
+            </View>
+          )}
           <View style={{ flexDirection: "row", justifyContent: "center", gap: 8 }} accessibilityLabel={t("Langue")}>
             {LANGS.map((l) => (
               <Pressable

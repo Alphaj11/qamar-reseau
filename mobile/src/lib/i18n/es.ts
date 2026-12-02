@@ -397,6 +397,7 @@ export const es: Record<string, string> = {
   "Pas de connexion. La première connexion nécessite Internet.": "Sin conexión. El primer inicio de sesión necesita Internet.",
   "Pas encore de clients": "Aún no hay clientes",
   "Pas encore de compte ?": "¿Aún no tienes cuenta?",
+  "Les comptes boutique se créent sur {site}": "Las cuentas de tienda se crean en {site}",
   "Pas encore de passages sur la période": "Aún no hay visitas en el periodo",
   "Pas venus depuis 30 jours. Un message peut les faire revenir.": "No han venido en 30 días. Un mensaje puede hacer que vuelvan.",
   "Passage en caisse": "Paso por caja",
