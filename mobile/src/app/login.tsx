@@ -11,9 +11,9 @@ import { QamarLogo } from "@/ui/logo";
 import { type as typo, usePalette } from "@/ui/theme";
 import { lang, LANGS, setLang, t } from "@/lib/i18n";
 
-// Adresse de la page d'inscription commerçant (web/src/app/inscription), écrite en clair et
-// tirée du serveur configuré (en production : app.qamar-conception.fr/inscription).
-const SIGNUP_SITE = `${API_URL.replace(/^https?:\/\//, "")}/inscription`;
+// Adresse du site en ligne, écrite en clair et tirée du serveur configuré
+// (en production : app.qamar-conception.fr).
+const SIGNUP_SITE = API_URL.replace(/^https?:\/\//, "");
 
 export default function Login() {
   const p = usePalette();
