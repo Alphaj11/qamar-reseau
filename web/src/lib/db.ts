@@ -26,8 +26,15 @@ export function hashPin(pin: string, salt = crypto.randomBytes(16).toString("hex
   return `${salt}:${crypto.scryptSync(pin, salt, 32).toString("hex")}`;
 }
 
-export function verifyPin(pin: string, stored: string) {
-  const [salt, hash] = stored.split(":");
+export function verifyPin(pin: string, stored: unknown) {
+  // Empreinte abîmée (saisie à la main dans la base, par exemple) : code refusé, pas d'erreur serveur.
+  // Format attendu : exactement « sel:empreinte » (64 caractères hexadécimaux).
+  const parts = typeof stored === "string" ? stored.split(":") : [];
+  const [salt, hash] = parts;
+  if (parts.length !== 2 || !salt || !/^[0-9a-f]{64}$/i.test(hash)) {
+    console.warn("verifyPin : empreinte de code mal formée en base, connexion refusée");
+    return false;
+  }
   const candidate = Buffer.from(hashPin(pin, salt).split(":")[1], "hex");
   const expected = Buffer.from(hash, "hex");
   return candidate.length === expected.length && crypto.timingSafeEqual(candidate, expected);
