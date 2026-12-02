@@ -2,7 +2,8 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { load } from "@/lib/db";
-import { createCheckout, isActive, PLANS, simulatePayment, stripeConfig, TRIAL_DAYS, trialEligible } from "@/lib/subscription";
+import { createCheckout, isActive, PLANS, simulatePayment, stripeConfig, syncFromStripe, TRIAL_DAYS, trialEligible } from "@/lib/subscription";
+import { welcomeIfActivated } from "@/lib/welcome-mail";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { BRAND } from "@/lib/brand";
 import { SiteHeader } from "@/components/QamarLogo";
@@ -33,6 +34,11 @@ async function simulate(merchantId: string) {
 async function Thanks({ searchParams }: { searchParams: PageProps<"/inscription/merci">["searchParams"] }) {
   const sp = await searchParams;
   const id = typeof sp.m === "string" ? sp.m : "";
+  // Retour de Stripe avant (ou sans) le webhook : on vérifie directement l'abonnement
+  if (id && sp.annule === undefined) {
+    const synced = await syncFromStripe(id, typeof sp.s === "string" ? sp.s : undefined);
+    welcomeIfActivated(synced, synced.lang);
+  }
   const db = await load();
   const merchant = db.merchants.find((m) => m.id === id);
   const owner = db.staff.find((s) => s.merchantId === id && s.role === "owner");

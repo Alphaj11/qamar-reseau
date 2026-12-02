@@ -3,6 +3,8 @@ import { z } from "zod";
 import { json, preflight } from "@/lib/http";
 import { clientIp, hit, tooMany } from "@/lib/ratelimit";
 import { LockedError, login } from "@/lib/staff";
+import { subscriptionView, syncFromStripe } from "@/lib/subscription";
+import { welcomeIfActivated } from "@/lib/welcome-mail";
 
 const body = z.object({ email: z.string().max(120), pin: z.string().regex(/^\d{4,8}$/) });
 
@@ -22,5 +24,11 @@ export async function POST(request: Request) {
     throw e;
   }
   if (!session) return json({ error: "E-mail ou code incorrect" }, 401);
+  // Compte encore « en attente » : le webhook Stripe a pu manquer, on vérifie directement
+  if (session.subscription && !session.subscription.active) {
+    const synced = await syncFromStripe(session.staff.merchantId);
+    welcomeIfActivated(synced, synced.lang);
+    if (synced.activated && synced.merchant) session.subscription = subscriptionView(synced.merchant);
+  }
   return json(session);
 }

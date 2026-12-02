@@ -1,9 +1,9 @@
 // POST /api/stripe/webhook → évènements Stripe (paiement, renouvellement, résiliation).
 // À déclarer dans le tableau de bord Stripe avec les évènements :
-// checkout.session.completed, customer.subscription.updated, customer.subscription.deleted, invoice.payment_failed
-import { after } from "next/server";
+// checkout.session.completed, customer.subscription.created, customer.subscription.updated,
+// customer.subscription.deleted, invoice.payment_failed
 import { applyStripeEvent, verifyStripeSignature } from "@/lib/subscription";
-import { welcomeAfterPayment } from "@/lib/welcome-mail";
+import { welcomeIfActivated } from "@/lib/welcome-mail";
 import { isMailLang } from "@/lib/mail-lang";
 
 export async function POST(request: Request) {
@@ -15,12 +15,11 @@ export async function POST(request: Request) {
   }
   try {
     const event = JSON.parse(payload);
-    const merchant = await applyStripeEvent(event);
-    // Premier paiement validé : e-mail de bienvenue (après la réponse, Stripe n'attend pas l'envoi)
-    if (merchant && event.type === "checkout.session.completed") {
-      const lang = event.data?.object?.metadata?.lang;
-      after(() => welcomeAfterPayment(merchant, isMailLang(lang) ? lang : "fr").catch((e) => console.error("[bienvenue]", e)));
-    }
+    const result = await applyStripeEvent(event);
+    // Compte activé (paiement ou essai gratuit à 0 €) : e-mail de bienvenue, une seule fois,
+    // quel que soit l'évènement arrivé en premier (après la réponse, Stripe n'attend pas l'envoi)
+    const lang = event.data?.object?.metadata?.lang;
+    welcomeIfActivated(result, isMailLang(lang) ? lang : "fr");
   } catch (e) {
     console.error("[stripe]", e);
     return new Response("Erreur", { status: 500 });
