@@ -4,6 +4,7 @@
 // Il ne contient jamais le code (seule son empreinte est gardée) ni de lien de connexion directe.
 // Langue : celle du navigateur à l'inscription (gardée dans la session Stripe), français par défaut.
 import "server-only";
+import { after } from "next/server";
 import { BRAND } from "./brand";
 import { load } from "./db";
 import type { Merchant } from "./types";
@@ -99,6 +100,13 @@ export function sendWelcomeMail(input: Input) {
 
 /** Un commerce de moins de 7 jours : c'est sa première souscription (pas un réabonnement plus tard). */
 const NEW_ACCOUNT_MS = 7 * 86400_000;
+
+/** Après l'activation d'un compte (webhook ou vérification auprès de Stripe) : bienvenue envoyée une fois, sans faire attendre. */
+export function welcomeIfActivated(r: { merchant?: Merchant; activated: boolean }, lang: MailLang = "fr") {
+  if (!r.activated || !r.merchant) return;
+  const merchant = r.merchant;
+  after(() => welcomeAfterPayment(merchant, lang).catch((e) => console.error("[bienvenue]", e)));
+}
 
 /** Après un paiement Stripe réussi : envoie la bienvenue au patron d'un commerce tout juste créé. */
 export async function welcomeAfterPayment(merchant: Merchant, lang: MailLang = "fr") {

@@ -165,6 +165,19 @@ function setSubscription(match: (m: Merchant) => boolean, patch: Partial<Merchan
   });
 }
 
+/** Comme setSubscription, et dit si le compte vient d'être activé pour la première fois (pour l'e-mail de bienvenue). */
+async function setSubscriptionTracked(match: (m: Merchant) => boolean, patch: Partial<Merchant["subscription"]>) {
+  let wasPending = false;
+  const merchant = await mutate((db) => {
+    const m = db.merchants.find(match);
+    if (!m) return undefined;
+    wasPending = m.subscription.status === "pending";
+    Object.assign(m.subscription, patch, { updatedAt: new Date().toISOString() });
+    return m;
+  });
+  return { merchant, activated: !!merchant && wasPending && isActive(merchant.subscription.status) };
+}
+
 /** L'essai gratuit n'est accordé qu'au premier abonnement (pas après une résiliation). */
 export const trialEligible = (m: Merchant) =>
   TRIAL_DAYS > 0 && m.subscription.status === "pending" && !m.subscription.stripeSubscriptionId && !m.subscription.trialEnd;
@@ -222,6 +235,7 @@ export function createCheckout(merchant: Merchant, email: string, lang: MailLang
     locale: lang,
     // Langue retenue pour l'e-mail de bienvenue (lue par le webhook checkout.session.completed)
     "metadata[lang]": lang,
+    "subscription_data[metadata][lang]": lang,
     allow_promotion_codes: "true",
     billing_address_collection: "required",
     "tax_id_collection[enabled]": "true",
@@ -284,18 +298,22 @@ interface StripeEvent {
   data: { object: Record<string, unknown> };
 }
 
-/** Met à jour l'abonnement d'après un évènement Stripe. Renvoie le commerce modifié, s'il est connu. */
-export async function applyStripeEvent(event: StripeEvent) {
+/**
+ * Met à jour l'abonnement d'après un évènement Stripe. Renvoie le commerce modifié, s'il est connu,
+ * et `activated` quand il passe de « en attente » à un statut qui ouvre l'appli (essai compris) :
+ * c'est le moment d'envoyer l'e-mail de bienvenue, une seule fois, quel que soit l'évènement arrivé en premier.
+ */
+export async function applyStripeEvent(event: StripeEvent): Promise<{ merchant?: Merchant; activated: boolean }> {
   const o = event.data.object;
   const str = (v: unknown) => (typeof v === "string" ? v : undefined);
 
   if (event.type === "checkout.session.completed") {
     const merchantId = str(o.client_reference_id);
-    if (!merchantId) return undefined;
+    if (!merchantId) return { activated: false };
     const current = (await load()).merchants.find((m) => m.id === merchantId);
     // L'évènement « abonnement » peut arriver avant : on ne remplace pas un essai en cours par « actif »
     const keep = current && (current.subscription.status === "trialing" || current.subscription.status === "active");
-    return setSubscription((m) => m.id === merchantId, {
+    return setSubscriptionTracked((m) => m.id === merchantId, {
       ...(keep ? {} : { status: "active" as const }),
       stripeCustomerId: str(o.customer),
       stripeSubscriptionId: str(o.subscription),
@@ -315,7 +333,7 @@ export async function applyStripeEvent(event: StripeEvent) {
     const plan: PlanId | undefined =
       interval === "year" || (priceId && priceId === cfg?.prices.yearly) ? "yearly" : interval === "month" || priceId ? "monthly" : undefined;
     const status = event.type === "customer.subscription.deleted" ? "canceled" : mapStatus(String(o.status));
-    return setSubscription((m) => m.id === metaId || (!!subId && m.subscription.stripeSubscriptionId === subId), {
+    return setSubscriptionTracked((m) => m.id === metaId || (!!subId && m.subscription.stripeSubscriptionId === subId), {
       status,
       stripeSubscriptionId: subId,
       stripeCustomerId: str(o.customer),
@@ -327,10 +345,43 @@ export async function applyStripeEvent(event: StripeEvent) {
 
   if (event.type === "invoice.payment_failed") {
     const customer = str(o.customer);
-    if (!customer) return undefined;
-    return setSubscription((m) => m.subscription.stripeCustomerId === customer, { status: "past_due" });
+    if (!customer) return { activated: false };
+    return setSubscriptionTracked((m) => m.subscription.stripeCustomerId === customer, { status: "past_due" });
   }
-  return undefined;
+  return { activated: false };
+}
+
+/**
+ * Filet de sécurité si le webhook Stripe n'est pas arrivé (mauvais secret, évènement non coché,
+ * panne) : pour un commerce encore « en attente », on demande directement à Stripe s'il a un
+ * abonnement (essai compris) et on l'applique. Appelé à la connexion, par « Vérifier à nouveau »
+ * dans l'appli et au retour du paiement. Ne fait rien sans Stripe ou si le compte est déjà à jour.
+ */
+export async function syncFromStripe(merchantId: string) {
+  const cfg = stripeConfig();
+  if (!cfg) return { activated: false };
+  const merchant = (await load()).merchants.find((m) => m.id === merchantId);
+  if (!merchant || merchant.demo || merchant.subscription.status !== "pending") return { merchant, activated: false };
+  try {
+    const query = `metadata['merchantId']:'${merchantId.replace(/[^a-zA-Z0-9-]/g, "")}'`;
+    const res = await fetch(`https://api.stripe.com/v1/subscriptions/search?query=${encodeURIComponent(query)}&limit=10`, {
+      headers: { Authorization: `Bearer ${cfg.secretKey}` },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) {
+      console.error("[stripe] recherche d'abonnement :", res.status);
+      return { merchant, activated: false };
+    }
+    const { data } = (await res.json()) as { data?: Record<string, unknown>[] };
+    // Le plus utile d'abord : un abonnement qui ouvre l'appli, sinon le plus récent
+    const subs = (data ?? []).sort((a, b) => Number(b.created ?? 0) - Number(a.created ?? 0));
+    const sub = subs.find((s) => isActive(mapStatus(String(s.status)))) ?? subs[0];
+    if (!sub) return { merchant, activated: false };
+    return applyStripeEvent({ type: "customer.subscription.updated", data: { object: sub } });
+  } catch (e) {
+    console.error("[stripe] synchronisation de l'abonnement", e);
+    return { merchant, activated: false };
+  }
 }
 
 /** Résilie immédiatement un abonnement Stripe (suppression du compte). Sans Stripe configuré : rien à faire. */

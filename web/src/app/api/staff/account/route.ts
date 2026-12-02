@@ -4,7 +4,8 @@ import { z } from "zod";
 import { load } from "@/lib/db";
 import { json, preflight, readJson, withStaff } from "@/lib/http";
 import { deleteAccount } from "@/lib/merchant";
-import { cancelStripeSubscription, subscriptionView } from "@/lib/subscription";
+import { cancelStripeSubscription, subscriptionView, syncFromStripe } from "@/lib/subscription";
+import { welcomeIfActivated } from "@/lib/welcome-mail";
 import { publicUrl } from "@/lib/wallet/config";
 
 export const OPTIONS = preflight;
@@ -13,6 +14,8 @@ export function GET(request: Request) {
   return withStaff(
     request,
     async (staff) => {
+      // « Vérifier à nouveau » dans l'appli : si le compte attend encore, on demande à Stripe
+      welcomeIfActivated(await syncFromStripe(staff.merchantId));
       const db = await load();
       const merchant = db.merchants.find((m) => m.id === staff.merchantId);
       const program = db.programs.find((p) => p.merchantId === staff.merchantId);
