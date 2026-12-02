@@ -406,9 +406,9 @@ export async function syncFromStripe(
       const query = `metadata['merchantId']:'${merchantId.replace(/[^a-zA-Z0-9-]/g, "")}'`;
       subs = ((await get(`subscriptions/search?query=${encodeURIComponent(query)}&limit=100`)).data as Record<string, unknown>[]) ?? [];
     }
-    // Seul un abonnement qui ouvre l'appli compte (un paiement inachevé laisse le compte « en attente »)
+    // Seuls un essai en cours ou un abonnement payé activent le compte (un paiement inachevé ou en échec le laisse « en attente »)
     const sub = subs
-      .filter((x) => isActive(mapStatus(String(x.status))))
+      .filter((x) => x.status === "trialing" || x.status === "active")
       .sort((x, y) => Number(y.created ?? 0) - Number(x.created ?? 0))[0];
     if (!sub) return none;
     const lang = (sub.metadata as Record<string, unknown> | undefined)?.lang;
