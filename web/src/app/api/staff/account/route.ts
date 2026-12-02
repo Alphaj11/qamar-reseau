@@ -15,7 +15,8 @@ export function GET(request: Request) {
     request,
     async (staff) => {
       // « Vérifier à nouveau » dans l'appli : si le compte attend encore, on demande à Stripe
-      welcomeIfActivated(await syncFromStripe(staff.merchantId));
+      const synced = await syncFromStripe(staff.merchantId);
+      welcomeIfActivated(synced, synced.lang);
       const db = await load();
       const merchant = db.merchants.find((m) => m.id === staff.merchantId);
       const program = db.programs.find((p) => p.merchantId === staff.merchantId);

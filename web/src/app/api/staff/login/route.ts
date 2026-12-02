@@ -27,8 +27,8 @@ export async function POST(request: Request) {
   // Compte encore « en attente » : le webhook Stripe a pu manquer, on vérifie directement
   if (session.subscription && !session.subscription.active) {
     const synced = await syncFromStripe(session.staff.merchantId);
-    welcomeIfActivated(synced);
-    if (synced.merchant) session.subscription = subscriptionView(synced.merchant);
+    welcomeIfActivated(synced, synced.lang);
+    if (synced.activated && synced.merchant) session.subscription = subscriptionView(synced.merchant);
   }
   return json(session);
 }

@@ -7,10 +7,11 @@
 // TRIAL_DAYS (essai gratuit, 14 jours par défaut ; 0 pour le couper).
 // Sans Stripe configuré, en développement, le paiement est simulé.
 import "server-only";
-import type { MailLang } from "./mail-lang";
+import { isMailLang, type MailLang } from "./mail-lang";
 import crypto from "crypto";
 import { hashPin, load, mutate, type DevDb } from "./db";
 import type { Merchant, PlanId, Program, SubscriptionStatus } from "./types";
+import { hit } from "./ratelimit";
 import { publicUrl } from "./wallet/config";
 
 const rawTrial = process.env.TRIAL_DAYS;
@@ -240,7 +241,7 @@ export function createCheckout(merchant: Merchant, email: string, lang: MailLang
     billing_address_collection: "required",
     "tax_id_collection[enabled]": "true",
     "subscription_data[metadata][merchantId]": merchant.id,
-    success_url: `${publicUrl()}/inscription/merci?m=${merchant.id}`,
+    success_url: `${publicUrl()}/inscription/merci?m=${merchant.id}&s={CHECKOUT_SESSION_ID}`,
     cancel_url: `${publicUrl()}/inscription/merci?m=${merchant.id}&annule=1`,
   };
   if (trialEligible(merchant)) {
@@ -293,6 +294,28 @@ function mapStatus(stripeStatus: string): SubscriptionStatus {
   }
 }
 
+/** Champs de l'abonnement d'un commerce, d'après un objet « subscription » de Stripe. */
+function subscriptionPatch(o: Record<string, unknown>, deleted = false): Partial<Merchant["subscription"]> {
+  const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+  // Selon la version de l'API Stripe, la fin de période est sur l'abonnement ou sur ses lignes
+  const items = (o.items as { data?: { current_period_end?: number; price?: { id?: string; recurring?: { interval?: string } } }[] } | undefined)?.data;
+  const end = (o.current_period_end as number | undefined) ?? items?.[0]?.current_period_end;
+  const trialEnd = o.trial_end as number | undefined;
+  const interval = items?.[0]?.price?.recurring?.interval;
+  const priceId = items?.[0]?.price?.id;
+  const cfg = stripeConfig();
+  const plan: PlanId | undefined =
+    interval === "year" || (priceId && priceId === cfg?.prices.yearly) ? "yearly" : interval === "month" || priceId ? "monthly" : undefined;
+  return {
+    status: deleted ? "canceled" : mapStatus(String(o.status)),
+    stripeSubscriptionId: str(o.id),
+    stripeCustomerId: str(o.customer),
+    ...(end ? { currentPeriodEnd: new Date(end * 1000).toISOString() } : {}),
+    ...(trialEnd ? { trialEnd: new Date(trialEnd * 1000).toISOString() } : {}),
+    ...(plan ? { plan } : {}),
+  };
+}
+
 interface StripeEvent {
   type: string;
   data: { object: Record<string, unknown> };
@@ -323,24 +346,10 @@ export async function applyStripeEvent(event: StripeEvent): Promise<{ merchant?:
   if (event.type.startsWith("customer.subscription.")) {
     const subId = str(o.id);
     const metaId = str((o.metadata as Record<string, unknown> | undefined)?.merchantId);
-    // Selon la version de l'API Stripe, la fin de période est sur l'abonnement ou sur ses lignes
-    const items = (o.items as { data?: { current_period_end?: number; price?: { id?: string; recurring?: { interval?: string } } }[] } | undefined)?.data;
-    const end = (o.current_period_end as number | undefined) ?? items?.[0]?.current_period_end;
-    const trialEnd = o.trial_end as number | undefined;
-    const interval = items?.[0]?.price?.recurring?.interval;
-    const priceId = items?.[0]?.price?.id;
-    const cfg = stripeConfig();
-    const plan: PlanId | undefined =
-      interval === "year" || (priceId && priceId === cfg?.prices.yearly) ? "yearly" : interval === "month" || priceId ? "monthly" : undefined;
-    const status = event.type === "customer.subscription.deleted" ? "canceled" : mapStatus(String(o.status));
-    return setSubscriptionTracked((m) => m.id === metaId || (!!subId && m.subscription.stripeSubscriptionId === subId), {
-      status,
-      stripeSubscriptionId: subId,
-      stripeCustomerId: str(o.customer),
-      ...(end ? { currentPeriodEnd: new Date(end * 1000).toISOString() } : {}),
-      ...(trialEnd ? { trialEnd: new Date(trialEnd * 1000).toISOString() } : {}),
-      ...(plan ? { plan } : {}),
-    });
+    return setSubscriptionTracked(
+      (m) => m.id === metaId || (!!subId && m.subscription.stripeSubscriptionId === subId),
+      subscriptionPatch(o, event.type === "customer.subscription.deleted"),
+    );
   }
 
   if (event.type === "invoice.payment_failed") {
@@ -354,33 +363,56 @@ export async function applyStripeEvent(event: StripeEvent): Promise<{ merchant?:
 /**
  * Filet de sécurité si le webhook Stripe n'est pas arrivé (mauvais secret, évènement non coché,
  * panne) : pour un commerce encore « en attente », on demande directement à Stripe s'il a un
- * abonnement (essai compris) et on l'applique. Appelé à la connexion, par « Vérifier à nouveau »
- * dans l'appli et au retour du paiement. Ne fait rien sans Stripe ou si le compte est déjà à jour.
+ * abonnement qui ouvre l'appli (essai compris) et on l'applique. Appelé à la connexion, par
+ * « Vérifier à nouveau » dans l'appli et au retour du paiement (avec l'identifiant de la session
+ * de paiement : lecture directe, sans attendre l'index de recherche de Stripe).
+ * Ne fait rien sans Stripe, si le compte n'est plus « en attente », ou plus de 6 fois par minute
+ * et par commerce (la page de retour est publique). Renvoie `lang` : langue choisie à l'inscription.
  */
-export async function syncFromStripe(merchantId: string) {
+export async function syncFromStripe(
+  merchantId: string,
+  checkoutSessionId?: string,
+): Promise<{ merchant?: Merchant; activated: boolean; lang?: MailLang }> {
+  const none = { activated: false };
   const cfg = stripeConfig();
-  if (!cfg) return { activated: false };
-  const merchant = (await load()).merchants.find((m) => m.id === merchantId);
-  if (!merchant || merchant.demo || merchant.subscription.status !== "pending") return { merchant, activated: false };
+  if (!cfg) return none;
   try {
-    const query = `metadata['merchantId']:'${merchantId.replace(/[^a-zA-Z0-9-]/g, "")}'`;
-    const res = await fetch(`https://api.stripe.com/v1/subscriptions/search?query=${encodeURIComponent(query)}&limit=10`, {
-      headers: { Authorization: `Bearer ${cfg.secretKey}` },
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) {
-      console.error("[stripe] recherche d'abonnement :", res.status);
-      return { merchant, activated: false };
+    const merchant = (await load()).merchants.find((m) => m.id === merchantId);
+    if (!merchant || merchant.demo || merchant.subscription.status !== "pending") return none;
+    if (await hit(`stripe-sync:${merchantId}`, 6, 60_000)) return none;
+    const get = async (path: string) => {
+      const res = await fetch(`https://api.stripe.com/v1/${path}`, {
+        headers: { Authorization: `Bearer ${cfg.secretKey}` },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) throw new Error(`Stripe ${path.split("?")[0]} : ${res.status}`);
+      return (await res.json()) as Record<string, unknown>;
+    };
+
+    let subs: Record<string, unknown>[] = [];
+    if (checkoutSessionId && /^cs_[A-Za-z0-9_]+$/.test(checkoutSessionId)) {
+      const session = await get(`checkout/sessions/${checkoutSessionId}?expand[]=subscription`);
+      // La session doit bien être celle de ce commerce
+      if (session.client_reference_id === merchantId && session.subscription && typeof session.subscription === "object") {
+        subs = [session.subscription as Record<string, unknown>];
+      }
     }
-    const { data } = (await res.json()) as { data?: Record<string, unknown>[] };
-    // Le plus utile d'abord : un abonnement qui ouvre l'appli, sinon le plus récent
-    const subs = (data ?? []).sort((a, b) => Number(b.created ?? 0) - Number(a.created ?? 0));
-    const sub = subs.find((s) => isActive(mapStatus(String(s.status)))) ?? subs[0];
-    if (!sub) return { merchant, activated: false };
-    return applyStripeEvent({ type: "customer.subscription.updated", data: { object: sub } });
+    if (!subs.length) {
+      const query = `metadata['merchantId']:'${merchantId.replace(/[^a-zA-Z0-9-]/g, "")}'`;
+      subs = ((await get(`subscriptions/search?query=${encodeURIComponent(query)}&limit=100`)).data as Record<string, unknown>[]) ?? [];
+    }
+    // Seul un abonnement qui ouvre l'appli compte (un paiement inachevé laisse le compte « en attente »)
+    const sub = subs
+      .filter((x) => isActive(mapStatus(String(x.status))))
+      .sort((x, y) => Number(y.created ?? 0) - Number(x.created ?? 0))[0];
+    if (!sub) return none;
+    const lang = (sub.metadata as Record<string, unknown> | undefined)?.lang;
+    // Appliqué seulement si le compte est toujours « en attente » : un webhook arrivé entre-temps a priorité
+    const result = await setSubscriptionTracked((m) => m.id === merchantId && m.subscription.status === "pending", subscriptionPatch(sub));
+    return { ...result, lang: isMailLang(lang) ? lang : undefined };
   } catch (e) {
     console.error("[stripe] synchronisation de l'abonnement", e);
-    return { merchant, activated: false };
+    return none;
   }
 }
 

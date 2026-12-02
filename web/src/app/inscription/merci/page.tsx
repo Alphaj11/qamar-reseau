@@ -35,7 +35,10 @@ async function Thanks({ searchParams }: { searchParams: PageProps<"/inscription/
   const sp = await searchParams;
   const id = typeof sp.m === "string" ? sp.m : "";
   // Retour de Stripe avant (ou sans) le webhook : on vérifie directement l'abonnement
-  if (id && sp.annule === undefined) welcomeIfActivated(await syncFromStripe(id));
+  if (id && sp.annule === undefined) {
+    const synced = await syncFromStripe(id, typeof sp.s === "string" ? sp.s : undefined);
+    welcomeIfActivated(synced, synced.lang);
+  }
   const db = await load();
   const merchant = db.merchants.find((m) => m.id === id);
   const owner = db.staff.find((s) => s.merchantId === id && s.role === "owner");
