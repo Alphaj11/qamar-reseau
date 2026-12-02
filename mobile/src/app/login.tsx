@@ -11,6 +11,9 @@ import { QamarLogo } from "@/ui/logo";
 import { type as typo, usePalette } from "@/ui/theme";
 import { lang, LANGS, setLang, t } from "@/lib/i18n";
 
+// Adresse de la page d'inscription commerçant (web/src/app/inscription), écrite en clair.
+const SIGNUP_SITE = "app.qamar-conception.fr/inscription";
+
 export default function Login() {
   const p = usePalette();
   const insets = useSafeAreaInsets();
@@ -109,6 +112,16 @@ export default function Login() {
               </Pressable>
             ))}
           </View>
+          {/* Sur iPhone / Android : simple mention de l'adresse d'inscription, en texte (ni lien,
+              ni bouton, ni prix), pour rester dans la règle App Store 3.1.1. */}
+          {Platform.OS !== "web" && (
+            <View style={{ gap: 6, borderTopWidth: 1, borderTopColor: p.line, paddingTop: 20, alignItems: "center" }}>
+              <Text style={{ color: p.muted, fontSize: 14, fontWeight: "600", textAlign: "center" }}>{t("Pas encore de compte ?")}</Text>
+              <Text style={{ color: p.muted, fontSize: 13, lineHeight: 18, textAlign: "center" }}>
+                {t("Inscrivez votre boutique sur {site}", { site: SIGNUP_SITE })}
+              </Text>
+            </View>
+          )}
           {/* Offre et inscription : seulement sur le web. Les applis iPhone / Android ne renvoient
               vers aucun achat (règles App Store 3.1.3(f) et Google Play). */}
           {Platform.OS === "web" && (
