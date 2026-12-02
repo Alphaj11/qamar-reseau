@@ -167,13 +167,17 @@ function setSubscription(match: (m: Merchant) => boolean, patch: Partial<Merchan
 }
 
 /** Comme setSubscription, et dit si le compte vient d'être activé pour la première fois (pour l'e-mail de bienvenue). */
-async function setSubscriptionTracked(match: (m: Merchant) => boolean, patch: Partial<Merchant["subscription"]>) {
+async function setSubscriptionTracked(
+  match: (m: Merchant) => boolean,
+  patch: Partial<Merchant["subscription"]> | ((current: Merchant["subscription"]) => Partial<Merchant["subscription"]>),
+) {
   let wasPending = false;
   const merchant = await mutate((db) => {
     const m = db.merchants.find(match);
     if (!m) return undefined;
     wasPending = m.subscription.status === "pending";
-    Object.assign(m.subscription, patch, { updatedAt: new Date().toISOString() });
+    // Patch calculé dans la même transaction que l'écriture : pas de décision sur un état périmé
+    Object.assign(m.subscription, typeof patch === "function" ? patch(m.subscription) : patch, { updatedAt: new Date().toISOString() });
     return m;
   });
   return { merchant, activated: !!merchant && wasPending && isActive(merchant.subscription.status) };
@@ -333,14 +337,15 @@ export async function applyStripeEvent(event: StripeEvent): Promise<{ merchant?:
   if (event.type === "checkout.session.completed") {
     const merchantId = str(o.client_reference_id);
     if (!merchantId) return { activated: false };
-    const current = (await load()).merchants.find((m) => m.id === merchantId);
-    // L'évènement « abonnement » peut arriver avant : on ne remplace pas un essai en cours par « actif »
-    const keep = current && (current.subscription.status === "trialing" || current.subscription.status === "active");
-    return setSubscriptionTracked((m) => m.id === merchantId, {
-      ...(keep ? {} : { status: "active" as const }),
-      stripeCustomerId: str(o.customer),
-      stripeSubscriptionId: str(o.subscription),
-    });
+    return setSubscriptionTracked(
+      (m) => m.id === merchantId,
+      // L'évènement « abonnement » peut arriver avant : on ne remplace pas un essai en cours par « actif »
+      (current) => ({
+        ...(current.status === "trialing" || current.status === "active" ? {} : { status: "active" as const }),
+        stripeCustomerId: str(o.customer),
+        stripeSubscriptionId: str(o.subscription),
+      }),
+    );
   }
 
   if (event.type.startsWith("customer.subscription.")) {
