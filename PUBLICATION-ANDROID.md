@@ -1,6 +1,6 @@
 # Publier l'appli sur Google Play
 
-Visuels prêts (dossier du projet `google-play/`) : icône 512 × 512, bannière 1024 × 500, 4 captures téléphone.
+Visuels prêts dans le dossier `google-play/` des fichiers du projet Claude (ils ne sont pas dans ce dépôt) : icône 512 × 512, bannière 1024 × 500, 4 captures téléphone.
 
 ## 1. Créer l'appli dans la Play Console
 
@@ -31,10 +31,12 @@ Sans téléphone Android : quelques heures après l'envoi, la Console publie un 
 - **Public cible** : 18 ans et plus.
 - **Sécurité des données** :
   - Données collectées : oui. Chiffrées en transit : oui. Suppression possible : oui.
-  - Infos personnelles : **Nom**, **Adresse e-mail** (fonctionnement de l'appli, gestion du compte ; non partagées ; obligatoires).
+  - Infos personnelles : **Nom** (obligatoire), **Adresse e-mail** (obligatoire pour le commerçant, facultative pour ses clients), **Numéro de téléphone** (facultatif, clients). Objet : fonctionnement de l'appli, gestion du compte. Non partagées.
+  - Infos personnelles › **Autres infos** : date d'anniversaire des clients (facultative).
+  - Activité dans l'appli › **Autres actions** : historique des passages et récompenses des clients.
   - Position : **Position précise**, facultative (adresse de la boutique pour le Wallet).
   - Photos : **Photos**, facultatives (logo de la carte).
-  - Lien de suppression du compte : `https://app.qamar-conception.fr/confidentialite`
+  - Lien de suppression du compte : `https://app.qamar-conception.fr/confidentialite` (section « Vos droits » : suppression dans l'appli, ou par e-mail sans l'appli)
 - **Applis gouvernementales / financières / santé** : Non.
 
 ## 5. Fiche du Play Store (Croissance › Fiche principale)
@@ -60,4 +62,4 @@ Quand le test interne est bon : **Production › Créer une release** › « Ajo
 ## Ensuite
 
 - Les corrections de texte et d'écrans passent par `npx eas-cli@latest update --channel production` (iPhone et Android en même temps).
-- Pour envoyer les prochaines versions Android sans passer par la Console : créer une clé de compte de service Google (fichier JSON), l'ajouter avec `npx eas-cli@latest credentials`, puis `npx eas-cli@latest submit --platform android --latest`. Le réglage d'envoi (test interne, en brouillon) est déjà dans `eas.json`.
+- Pour envoyer les prochaines versions Android sans passer par la Console : créer une clé de compte de service Google (fichier JSON), l'ajouter avec `npx eas-cli@latest credentials`, puis fabriquer et envoyer en une fois : `npx eas-cli@latest build --platform android --profile production --auto-submit` (envoie bien le .aab de production, jamais un .apk de test). Le réglage d'envoi (test interne, en brouillon) est déjà dans `eas.json`.
