@@ -63,3 +63,16 @@ Quand le test interne est bon : **Production › Créer une release** › « Ajo
 
 - Les corrections de texte et d'écrans passent par `npx eas-cli@latest update --channel production` (iPhone et Android en même temps).
 - Pour envoyer les prochaines versions Android sans passer par la Console : créer une clé de compte de service Google (fichier JSON), l'ajouter avec `npx eas-cli@latest credentials`, puis fabriquer et envoyer en une fois : `npx eas-cli@latest build --platform android --profile production --auto-submit` (envoie bien le .aab de production, jamais un .apk de test). Le réglage d'envoi (test interne, en brouillon) est déjà dans `eas.json`.
+
+## En attendant Google Play : l'APK sur qamar-conception.fr/fidelite
+
+Le profil `apk` de `eas.json` reprend exactement le profil `production` (même adresse de serveur, canal `production` pour les mises à jour EAS Update, même clé de signature gardée par EAS), mais fabrique un fichier `.apk` installable directement au lieu du `.aab` réservé à Google Play.
+
+1. Depuis `mobile/` : `npx eas-cli@latest build --platform android --profile apk`
+2. À la fin, télécharger le `.apk` depuis la page du build sur expo.dev et le renommer `myqamar-fidelity.apk`.
+3. Cloudflare > R2 > bucket `qamar-telechargements` > Upload : déposer le fichier (il remplace l'ancien s'il existe).
+4. Le site le sert à l'adresse fixe https://qamar-conception.fr/telechargement/myqamar-fidelity.apk (bouton « Android (APK) » de la page fidélité).
+
+Les corrections publiées avec `npx eas-cli@latest update --channel production` arrivent aussi sur cet APK. Un nouvel APK n'est nécessaire que si `app.json` ou les modules natifs changent.
+
+Signature : l'APK est signé avec la clé EAS. Sur Google Play, Google re-signe l'appli avec sa propre clé (Play App Signing), sauf si, avant le premier envoi d'un `.aab`, on choisit dans la Console « Intégrité de l'appli > Signature de l'appli > utiliser une autre clé » et qu'on y importe la clé EAS (récupérable avec `npx eas-cli@latest credentials`). Sans ce choix, les personnes qui ont l'APK devront le désinstaller avant d'installer la version Google Play, puis se reconnecter : leurs données restent sur le serveur.
