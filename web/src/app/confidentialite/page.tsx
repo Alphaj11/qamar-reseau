@@ -103,7 +103,9 @@ async function Content() {
         <p>
           Vous pouvez demander l&apos;accès à vos données, leur rectification, leur effacement, leur portabilité, ou vous opposer à
           leur utilisation. Le responsable du commerce peut supprimer son compte à tout moment depuis l&apos;application (Profil ›
-          Supprimer mon compte) : l&apos;abonnement s&apos;arrête et toutes les données du commerce sont effacées. Un vendeur peut
+          Supprimer mon compte) : l&apos;abonnement s&apos;arrête et toutes les données du commerce sont effacées. Sans accès à
+          l&apos;application, il peut aussi demander la suppression de son compte en écrivant à {l.email} depuis l&apos;adresse du
+          compte : elle est faite sous 30 jours, avec les mêmes effets. Un vendeur peut
           supprimer son propre accès de la même façon. Un client peut demander l&apos;effacement de sa carte au commerçant ou en nous
           écrivant à {l.email}. Vous pouvez aussi saisir la CNIL (cnil.fr).
         </p>
