@@ -32,6 +32,7 @@ Sans téléphone Android : quelques heures après l'envoi, la Console publie un 
 - **Sécurité des données** :
   - Données collectées : oui. Chiffrées en transit : oui. Suppression possible : oui.
   - Infos personnelles : **Nom** (obligatoire), **Adresse e-mail** (obligatoire pour le commerçant, facultative pour ses clients), **Numéro de téléphone** (facultatif, clients). Objet : fonctionnement de l'appli, gestion du compte. Non partagées.
+  - Infos personnelles › **ID utilisateur** (obligatoire) : identifiants des comptes commerçant et vendeur, et numéro de carte des clients. Objet : fonctionnement de l'appli, gestion du compte. Non partagés.
   - Infos personnelles › **Autres infos** : date d'anniversaire des clients (facultative).
   - Activité dans l'appli › **Autres actions** : historique des passages et récompenses des clients.
   - Position : **Position précise**, facultative (adresse de la boutique pour le Wallet).
@@ -75,4 +76,4 @@ Le profil `apk` de `eas.json` reprend exactement le profil `production` (même a
 
 Les corrections publiées avec `npx eas-cli@latest update --channel production` arrivent aussi sur cet APK. Un nouvel APK n'est nécessaire que si `app.json` ou les modules natifs changent.
 
-Signature : l'APK est signé avec la clé EAS. Sur Google Play, Google re-signe l'appli avec sa propre clé (Play App Signing), sauf si, avant le premier envoi d'un `.aab`, on choisit dans la Console « Intégrité de l'appli > Signature de l'appli > utiliser une autre clé » et qu'on y importe la clé EAS (récupérable avec `npx eas-cli@latest credentials`). Sans ce choix, les personnes qui ont l'APK devront le désinstaller avant d'installer la version Google Play, puis se reconnecter : leurs données restent sur le serveur.
+Signature : l'APK est signé avec la clé EAS. Sur Google Play, Google re-signe l'appli avec sa propre clé (Play App Signing), sauf si, avant le premier envoi d'un `.aab`, on choisit dans la Console « Intégrité de l'appli > Signature de l'appli > utiliser une autre clé » et qu'on y importe la clé EAS (récupérable avec `npx eas-cli@latest credentials`). Sans ce choix, les personnes qui ont l'APK devront le désinstaller avant d'installer la version Google Play, puis se reconnecter. Avant de désinstaller, ouvrir l'appli connectée à Internet pour que les passages enregistrés hors ligne soient envoyés : ceux encore en attente sur le téléphone seraient perdus. Tout le reste est sur le serveur.
