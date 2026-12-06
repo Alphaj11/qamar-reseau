@@ -7,12 +7,19 @@ export async function GET(_request: Request, { params }: { params: Promise<{ car
   const { cardId } = await params;
   const bundle = await cardById(cardId);
   if (!bundle) return new Response("Carte introuvable", { status: 404 });
-  const file = await buildApplePass(bundle.card, bundle.program, bundle.customer);
+  let file: Buffer | undefined;
+  try {
+    file = await buildApplePass(bundle.card, bundle.program, bundle.customer);
+  } catch (e) {
+    // Le plus souvent : certificat, clé ou mot de passe de clé qui ne vont pas ensemble.
+    console.error("[wallet] échec de la création de la carte Apple :", e);
+    return new Response("La carte Apple Wallet n'a pas pu être créée. Réessayez plus tard.", { status: 500 });
+  }
   if (!file) return new Response("Apple Wallet n'est pas encore configuré", { status: 503 });
   return new Response(new Uint8Array(file), {
     headers: {
       "Content-Type": PKPASS_MIME,
-      "Content-Disposition": `attachment; filename="${bundle.program.slug}.pkpass"`,
+      "Content-Disposition": `inline; filename="${bundle.program.slug}.pkpass"`,
       "Cache-Control": "no-store",
     },
   });

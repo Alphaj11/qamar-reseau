@@ -9,16 +9,44 @@ export function publicUrl() {
   return (process.env.PUBLIC_URL ?? "http://localhost:3000").replace(/\/$/, "");
 }
 
-function readMaybeFile(value: string | undefined): string | undefined {
-  if (!value) return undefined;
-  // Valeur directe (PEM collé) ou chemin vers un fichier
-  if (value.includes("-----BEGIN") || value.trim().startsWith("{")) return value;
+/**
+ * Lit un certificat / une clé / un JSON depuis une variable d'environnement. Accepte :
+ * - le contenu collé tel quel (PEM sur plusieurs lignes, ou JSON) ;
+ * - le contenu collé sur une seule ligne avec des « \n » (cas fréquent sur Render) ;
+ * - le contenu encodé en base64 (une seule ligne, sans risque de copier-coller) ;
+ * - un chemin vers un fichier (ex. /etc/secrets/pass.pem avec les « Secret Files » de Render).
+ */
+export function readMaybeFile(value: string | undefined): string | undefined {
+  if (!value?.trim()) return undefined;
+  const v = value.trim().replace(/^["']|["']$/g, "");
+  if (v.startsWith("{")) return v; // JSON (compte Google) : laissé tel quel
+  if (v.includes("-----BEGIN")) return v.replace(/(?:\\r)?\\n/g, "\n");
+  if (/^[A-Za-z0-9+/=\s]{40,}$/.test(v)) {
+    const decoded = Buffer.from(v.replace(/\s/g, ""), "base64").toString("utf8");
+    if (decoded.includes("-----BEGIN") || decoded.trim().startsWith("{")) return decoded;
+  }
   try {
-    return readFileSync(path.resolve(process.cwd(), value), "utf8");
+    return readFileSync(path.resolve(process.cwd(), v), "utf8");
   } catch {
     return undefined;
   }
 }
+
+/** Variables Apple manquantes ou illisibles (pour comprendre pourquoi le bouton reste grisé). */
+export function appleConfigProblems(): string[] {
+  const problems: string[] = [];
+  if (!process.env.APPLE_PASS_TYPE_ID?.trim()) problems.push("APPLE_PASS_TYPE_ID manquant");
+  if (!process.env.APPLE_TEAM_ID?.trim()) problems.push("APPLE_TEAM_ID manquant");
+  for (const name of ["APPLE_PASS_CERT", "APPLE_PASS_KEY", "APPLE_WWDR_CERT"] as const) {
+    const raw = process.env[name];
+    if (!raw?.trim()) problems.push(`${name} manquant`);
+    else if (!readMaybeFile(raw)?.includes("-----BEGIN")) problems.push(`${name} illisible (ni PEM, ni base64, ni fichier trouvé)`);
+  }
+  if (!publicUrl().startsWith("https://")) problems.push("PUBLIC_URL n'est pas en https (les mises à jour des cartes seront désactivées)");
+  return problems;
+}
+
+let appleWarned = false;
 
 export interface AppleConfig {
   passTypeId: string; // ex. pass.com.qamar.fidelite
@@ -37,10 +65,16 @@ export function appleConfig(): AppleConfig | undefined {
   const signerCert = readMaybeFile(process.env.APPLE_PASS_CERT);
   const signerKey = readMaybeFile(process.env.APPLE_PASS_KEY);
   const wwdr = readMaybeFile(process.env.APPLE_WWDR_CERT);
-  if (!passTypeId || !teamId || !signerCert || !signerKey || !wwdr) return undefined;
+  if (!passTypeId || !teamId || !signerCert || !signerKey || !wwdr) {
+    if (!appleWarned && (passTypeId || teamId || process.env.APPLE_PASS_CERT)) {
+      appleWarned = true;
+      console.warn("[wallet] Apple Wallet désactivé :", appleConfigProblems().join(" ; "));
+    }
+    return undefined;
+  }
   return {
-    passTypeId,
-    teamId,
+    passTypeId: passTypeId.trim(),
+    teamId: teamId.trim(),
     signerCert,
     signerKey,
     signerKeyPassphrase: process.env.APPLE_PASS_KEY_PASSPHRASE || undefined,

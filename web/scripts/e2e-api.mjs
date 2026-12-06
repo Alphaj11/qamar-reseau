@@ -113,14 +113,15 @@ await step("Apple : téléchargement d'une carte .pkpass signée", async () => {
   const out = execFileSync("python", ["-c", `import zipfile,json,sys
 z=zipfile.ZipFile(sys.argv[1]); names=z.namelist()
 p=json.loads(z.read("pass.json"))
-print(json.dumps({"names":names,"serial":p["serialNumber"],"header":p["storeCard"]["headerFields"][0]["value"],"ws":p["webServiceURL"],"loc":len(p.get("locations",[]))}))`, file]);
+print(json.dumps({"names":names,"serial":p["serialNumber"],"header":p["storeCard"]["headerFields"][0]["value"],"ws":p.get("webServiceURL"),"loc":len(p.get("locations",[]))}))`, file]);
   const info = JSON.parse(out.toString());
   for (const f of ["pass.json", "manifest.json", "signature", "icon.png", "logo.png", "strip@3x.png"]) {
     assert.ok(info.names.includes(f), `fichier manquant : ${f}`);
   }
   assert.equal(info.serial, card.serial);
   assert.match(info.header, /^\d+\/10$/);
-  assert.equal(info.ws, `${BASE}/api/passkit`);
+  // En http (local), Apple refuserait le service web : il est omis. En https, il pointe sur /api/passkit.
+  assert.ok(info.ws === null || info.ws.endsWith("/api/passkit"), `webServiceURL inattendu : ${info.ws}`);
   assert.equal(info.loc, 1);
 });
 
