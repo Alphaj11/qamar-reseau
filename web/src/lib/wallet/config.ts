@@ -9,6 +9,11 @@ export function publicUrl() {
   return (process.env.PUBLIC_URL ?? "http://localhost:3000").replace(/\/$/, "");
 }
 
+/** Vrai si l'adresse publique est en https (obligatoire pour le service web Apple). */
+export const publicUrlIsHttps = () => /^https:\/\//i.test(publicUrl());
+
+const unescapeNewlines = (pem: string) => pem.replace(/(?:\\r)?\\n/g, "\n");
+
 /**
  * Lit un certificat / une clé / un JSON depuis une variable d'environnement. Accepte :
  * - le contenu collé tel quel (PEM sur plusieurs lignes, ou JSON) ;
@@ -20,10 +25,11 @@ export function readMaybeFile(value: string | undefined): string | undefined {
   if (!value?.trim()) return undefined;
   const v = value.trim().replace(/^["']|["']$/g, "");
   if (v.startsWith("{")) return v; // JSON (compte Google) : laissé tel quel
-  if (v.includes("-----BEGIN")) return v.replace(/(?:\\r)?\\n/g, "\n");
+  if (v.includes("-----BEGIN")) return unescapeNewlines(v);
   if (/^[A-Za-z0-9+/=\s]{40,}$/.test(v)) {
     const decoded = Buffer.from(v.replace(/\s/g, ""), "base64").toString("utf8");
-    if (decoded.includes("-----BEGIN") || decoded.trim().startsWith("{")) return decoded;
+    if (decoded.trim().startsWith("{")) return decoded;
+    if (decoded.includes("-----BEGIN")) return unescapeNewlines(decoded);
   }
   try {
     return readFileSync(path.resolve(process.cwd(), v), "utf8");
@@ -42,7 +48,7 @@ export function appleConfigProblems(): string[] {
     if (!raw?.trim()) problems.push(`${name} manquant`);
     else if (!readMaybeFile(raw)?.includes("-----BEGIN")) problems.push(`${name} illisible (ni PEM, ni base64, ni fichier trouvé)`);
   }
-  if (!publicUrl().startsWith("https://")) problems.push("PUBLIC_URL n'est pas en https (les mises à jour des cartes seront désactivées)");
+  if (!publicUrlIsHttps()) problems.push("PUBLIC_URL n'est pas en https (les mises à jour des cartes seront désactivées)");
   return problems;
 }
 
@@ -60,21 +66,25 @@ export interface AppleConfig {
 }
 
 export function appleConfig(): AppleConfig | undefined {
-  const passTypeId = process.env.APPLE_PASS_TYPE_ID;
-  const teamId = process.env.APPLE_TEAM_ID;
+  const passTypeId = process.env.APPLE_PASS_TYPE_ID?.trim();
+  const teamId = process.env.APPLE_TEAM_ID?.trim();
   const signerCert = readMaybeFile(process.env.APPLE_PASS_CERT);
   const signerKey = readMaybeFile(process.env.APPLE_PASS_KEY);
   const wwdr = readMaybeFile(process.env.APPLE_WWDR_CERT);
   if (!passTypeId || !teamId || !signerCert || !signerKey || !wwdr) {
-    if (!appleWarned && (passTypeId || teamId || process.env.APPLE_PASS_CERT)) {
+    if (!appleWarned) {
       appleWarned = true;
       console.warn("[wallet] Apple Wallet désactivé :", appleConfigProblems().join(" ; "));
     }
     return undefined;
   }
+  if (!appleWarned && !publicUrlIsHttps()) {
+    appleWarned = true;
+    console.warn("[wallet] Apple Wallet actif, mais PUBLIC_URL n'est pas en https : cartes sans mises à jour.");
+  }
   return {
-    passTypeId: passTypeId.trim(),
-    teamId: teamId.trim(),
+    passTypeId,
+    teamId,
     signerCert,
     signerKey,
     signerKeyPassphrase: process.env.APPLE_PASS_KEY_PASSPHRASE || undefined,

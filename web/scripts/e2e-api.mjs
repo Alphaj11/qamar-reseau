@@ -121,7 +121,7 @@ print(json.dumps({"names":names,"serial":p["serialNumber"],"header":p["storeCard
   assert.equal(info.serial, card.serial);
   assert.match(info.header, /^\d+\/10$/);
   // En http (local), Apple refuserait le service web : il est omis. En https, il pointe sur /api/passkit.
-  assert.ok(info.ws === null || info.ws.endsWith("/api/passkit"), `webServiceURL inattendu : ${info.ws}`);
+  assert.equal(info.ws, /^https:\/\//i.test(BASE) ? `${BASE}/api/passkit` : null);
   assert.equal(info.loc, 1);
 });
 

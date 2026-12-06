@@ -94,7 +94,13 @@ export async function GET(request: Request, { params }: Ctx) {
     const since = request.headers.get("if-modified-since");
     // Précision HTTP à la seconde
     if (since && Math.floor(lastModified.getTime() / 1000) <= Math.floor(Date.parse(since) / 1000)) return empty(304);
-    const file = await buildApplePass(bundle.card, bundle.program, bundle.customer);
+    let file: Buffer | undefined;
+    try {
+      file = await buildApplePass(bundle.card, bundle.program, bundle.customer);
+    } catch (e) {
+      console.error("[wallet] échec de la mise à jour de la carte Apple :", e);
+      return empty(500);
+    }
     if (!file) return empty(503);
     return new Response(new Uint8Array(file), {
       headers: { "Content-Type": PKPASS_MIME, "Last-Modified": lastModified.toUTCString(), "Cache-Control": "no-store" },

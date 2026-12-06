@@ -4,7 +4,7 @@ import "server-only";
 import { PKPass } from "passkit-generator";
 import { BRAND } from "../brand";
 import type { Card, Customer, Program } from "../types";
-import { appleConfig, publicUrl } from "./config";
+import { appleConfig, publicUrl, publicUrlIsHttps } from "./config";
 import { cardContent, hexToRgb } from "./content";
 import { applePassImages } from "./images";
 
@@ -21,7 +21,7 @@ export function applePassJson(card: Card, program: Program, customer: Customer, 
     // Service web : l'iPhone s'y enregistre et y récupère les mises à jour de la carte.
     // Apple refuse toute carte dont le service web n'est pas en https : sans PUBLIC_URL en https
     // (ex. en local), on l'omet pour que la carte s'installe quand même (sans mises à jour).
-    ...(publicUrl().startsWith("https://")
+    ...(publicUrlIsHttps()
       ? { webServiceURL: `${publicUrl()}/api/passkit`, authenticationToken: card.authToken }
       : {}),
     organizationName: BRAND.company,
